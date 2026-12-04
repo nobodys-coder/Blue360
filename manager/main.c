@@ -9,6 +9,7 @@
 #include "lang.h"
 #include "updater.h"
 #include "installer.h"
+#include "aurora_assets.h"
 #include "../src/bt360_ipc.h"
 
 /* Kernel dynamic resolver exports (xboxkrnl.lib) */
@@ -1465,6 +1466,72 @@ static VOID pref_audio_cycle(int dir) {
     else         memcpy(g_prefAudio, cand[cur]->bdAddr, 6u);
 }
 
+/* --- Aurora art: cover, background and icon for this title (42543336, manager/xex.xml) ---
+ * Aurora keeps per-title art in <Aurora>\Data\GameData\42543336_<db id>\ and creates that folder when it
+ * scans the app. We only fill files that are missing or empty (Aurora's empty asset is 2048 bytes), so art
+ * the user chose in Aurora is never replaced. Aurora shows it the next time it starts. */
+static BOOL aurora_write(const char* path, const unsigned char* data, DWORD len) {
+    WIN32_FILE_ATTRIBUTE_DATA fa;
+    HANDLE h;
+    DWORD  done = 0;
+    BOOL   ok;
+    if (GetFileAttributesExA(path, GetFileExInfoStandard, &fa) && (fa.nFileSizeHigh != 0u || fa.nFileSizeLow > 2048u)) {
+        return FALSE; /* already has art */
+    }
+    h = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return FALSE;
+    ok = WriteFile(h, data, len, &done, NULL) && done == len;
+    CloseHandle(h);
+    if (!ok) DeleteFileA(path); /* a truncated asset would show garbage in Aurora */
+    return ok;
+}
+
+static VOID aurora_art_install_in(const char* auroraDir) {
+    char pattern[MAX_PATH], dir[MAX_PATH], path[MAX_PATH];
+    WIN32_FIND_DATAA fd;
+    HANDLE f;
+    _snprintf_s(pattern, sizeof(pattern), _TRUNCATE, "%s\\Data\\GameData\\42543336_*", auroraDir);
+    f = FindFirstFileA(pattern, &fd);
+    if (f == INVALID_HANDLE_VALUE) return;
+    do {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0u) continue;
+        _snprintf_s(dir, sizeof(dir), _TRUNCATE, "%s\\Data\\GameData\\%s", auroraDir, fd.cFileName);
+        _snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\GC42543336.asset", dir);
+        aurora_write(path, g_auroraGC, (DWORD)sizeof(g_auroraGC));
+        _snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\BK42543336.asset", dir);
+        aurora_write(path, g_auroraBK, (DWORD)sizeof(g_auroraBK));
+        _snprintf_s(path, sizeof(path), _TRUNCATE, "%s\\GL42543336.asset", dir);
+        aurora_write(path, g_auroraGL, (DWORD)sizeof(g_auroraGL));
+    } while (FindNextFileA(f, &fd));
+    FindClose(f);
+}
+
+/* Aurora's folder: the launch.ini "Default =" dashboard if it is an Aurora.xex on the HDD, else Hdd1:\Aurora */
+static VOID aurora_art_install(VOID) {
+    char  line[256], dir[MAX_PATH];
+    FILE* fp = fopen("Hdd1:\\launch.ini", "rb");
+    _snprintf_s(dir, sizeof(dir), _TRUNCATE, "Hdd1:\\Aurora");
+    if (fp != NULL) {
+        while (fgets(line, sizeof(line), fp) != NULL) {
+            char* eq = strchr(line, '=');
+            char* v;
+            char* slash;
+            if (_strnicmp(line, "Default", 7) != 0 || eq == NULL) continue;
+            v = eq + 1;
+            while (*v == ' ' || *v == '\t') v++;
+            v[strcspn(v, "\r\n")] = '\0';
+            slash = strrchr(v, '\\');
+            if (slash == NULL || _stricmp(slash + 1, "Aurora.xex") != 0) break;
+            *slash = '\0';
+            if (_strnicmp(v, "Hdd:", 4) == 0)       _snprintf_s(dir, sizeof(dir), _TRUNCATE, "Hdd1:%s", v + 4);
+            else if (_strnicmp(v, "Hdd1:", 5) == 0) _snprintf_s(dir, sizeof(dir), _TRUNCATE, "%s", v);
+            break;
+        }
+        fclose(fp);
+    }
+    aurora_art_install_in(dir);
+}
+
 /* --- Diagnostic report sent over the internet (Options > Send report) --- */
 #define REPORT_LOG_TAIL 40960L
 static char g_report[REPORT_LOG_TAIL + 2048];
@@ -1895,49 +1962,80 @@ static VOID wizard_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) 
     }
 }
 
-static VOID draw_wizard(VOID) {
-    float mw = 640.0f, mh = 330.0f;
-    float mx = (UI_VIRTUAL_W - mw) * 0.5f;
-    float my = (UI_VIRTUAL_H - mh) * 0.5f;
-    float by = my + mh - 56.0f;
-    char  msg[256], chip[16];
+/* Full screen, drawn instead of the menu: the Blue360 icon and the two steps on the left, the current
+ * step on the right, buttons in the usual bottom legend. */
+static VOID draw_wiz_text(UINT font, float x, float y, float w, DWORD col, const char* s) {
+    static char buf[768];
+    wrap_text(font, s, w, buf, sizeof(buf));
+    Ui_DrawText(font, x, y, col, buf);
+}
 
-    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xB8080A0Du);
-    Ui_FillRect(mx, my, mw, mh, T->modalBg);
-    Ui_DrawBorder(mx, my, mw, mh, 2.0f, (g_wiz == WIZ_FAIL || g_wiz == WIZ_NOPLUGIN) ? XCOL_RED : XCOL_GREEN);
+static VOID draw_wiz_step(float x, float y, int num, const char* label, int state) {
+    /* state: 0 pending, 1 current, 2 done, 3 failed */
+    DWORD col = (state == 2) ? XCOL_GREEN : (state == 3) ? XCOL_RED : (state == 1) ? T->rowText : T->rowSub;
+    char  n[4];
+    if (state == 2) {
+        Ui_DrawIcon(UI_ICON_CHECK, x, y + 2.0f, 26.0f, XCOL_GREEN);
+    } else if (state == 3) {
+        Ui_DrawIcon(UI_ICON_WARN, x, y + 2.0f, 26.0f, XCOL_RED);
+    } else {
+        _snprintf_s(n, sizeof(n), _TRUNCATE, "%d", num);
+        Ui_FillRect(x, y + 2.0f, 26.0f, 26.0f, (state == 1) ? XCOL_GREEN : 0xFFB8BEC3u);
+        Ui_DrawTextCenter(UI_FONT_CAPTION, x + 13.0f, y + 5.0f, 0xFFFFFFFFu, n);
+    }
+    Ui_DrawText(UI_FONT_BODY, x + 40.0f, y, col, label);
+}
+
+static VOID draw_wizard(VOID) {
+    float lx = PANEL_X, rx = RIGHT_X + 32.0f, rw = RIGHT_W - 64.0f;
+    char  msg[256], chip[16];
+    const char* title;
+    LEGEND_ITEM leg[3];
+    int   nleg = 0;
+    int   s2 = (g_wiz == WIZ_OK) ? 2 : (g_wiz == WIZ_FAIL) ? 3 : (g_wiz == WIZ_DONGLE) ? 1 : 0;
+
+    draw_system_shell(L(S_WIZ_TITLE));
+    draw_split_container(0.0f);
+
+    /* Left: identity and progress */
+    Ui_DrawColorLogo(lx + (LEFT_W - 168.0f) * 0.5f, PANEL_Y + 36.0f, 168.0f, 0xFFFFFFFFu);
+    Ui_DrawTextCenter(UI_FONT_TITLE, lx + LEFT_W * 0.5f, PANEL_Y + 216.0f, T->rowText, "Blue360");
+    Ui_DrawTextCenter(UI_FONT_CAPTION, lx + LEFT_W * 0.5f, PANEL_Y + 256.0f, T->rowSub, "v" BLUE360_VERSION);
+    Ui_FillRect(lx + 40.0f, PANEL_Y + 300.0f, LEFT_W - 80.0f, 1.0f, T->ruleCol);
+    Ui_DrawText(UI_FONT_CAPTION, lx + 48.0f, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
+    draw_wiz_step(lx + 48.0f, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1),
+                  (g_wiz == WIZ_NOPLUGIN) ? 3 : g_ipc.loaded ? 2 : (g_wiz == WIZ_WELCOME) ? 0 : 1);
+    draw_wiz_step(lx + 48.0f, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), s2);
+
+    /* Right: the current step */
+    title = (g_wiz == WIZ_WELCOME) ? L(S_WIZ_TITLE) : (g_wiz == WIZ_NOPLUGIN) ? L(S_WIZ_STEP1)
+          : (g_wiz == WIZ_DONGLE) ? L(S_WIZ_DONGLE_TITLE) : (g_wiz == WIZ_OK) ? L(S_WIZ_OK_TITLE) : L(S_WIZ_FAIL_TITLE);
+    draw_wiz_text(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, rw, T->rightText, title);
+    Ui_FillRect(rx, PANEL_Y + 110.0f, rw, 1.0f, 0x44FFFFFFu);
 
     if (g_wiz == WIZ_WELCOME) {
-        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_TITLE));
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_WELCOME));
-        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
-        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_START));
-        Ui_DrawXboxBtn(mx + 240.0f, by, 26.0f, "B", XCOL_RED);
-        Ui_DrawText(UI_FONT_BODY, mx + 274.0f, by, T->modalText, L(S_WIZ_SKIP));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_WELCOME));
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_START); nleg++;
+        leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);  nleg++;
     } else if (g_wiz == WIZ_NOPLUGIN) {
-        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_TITLE));
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_NOPLUGIN));
-        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
-        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_UPD_OK));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_NOPLUGIN));
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_UPD_OK); nleg++;
     } else if (g_wiz == WIZ_DONGLE) {
         DWORD t = GetTickCount();
-        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_DONGLE_TITLE));
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_DONGLE));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_DONGLE));
+        Ui_DrawIcon(UI_ICON_BLUETOOTH, rx, PANEL_Y + 262.0f, 30.0f, XCOL_LIME);
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s%.*s", L(S_WIZ_WAITING), (int)((t / 350u) % 4u), "...");
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 150.0f, XCOL_LIME, msg);
+        Ui_DrawText(UI_FONT_BODY, rx + 42.0f, PANEL_Y + 264.0f, XCOL_LIME, msg);
         if (t - g_wizStepTick > WIZ_NOTHING_HINT_MS) {
-            Ui_DrawText(UI_FONT_CAPTION, mx + 28.0f, my + 190.0f, T->modalSub, L(S_WIZ_NOTHING));
+            draw_wiz_text(UI_FONT_CAPTION, rx, PANEL_Y + 320.0f, rw, T->rightSub, L(S_WIZ_NOTHING));
         }
-        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "B", XCOL_RED);
-        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_SKIP));
+        leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP); nleg++;
     } else if (g_wiz == WIZ_OK) {
-        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_OK_TITLE));
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_OK_FMT),
                     chip_name(g_ipc.GetUsbDiag ? g_usbDiag.hciManufacturer : 0xFFFFu, chip, sizeof(chip)));
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, msg);
-        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
-        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_DONE));
-    } else if (g_wiz == WIZ_FAIL) {
-        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_FAIL_TITLE));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, msg);
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_DONE); nleg++;
+    } else {
         if (g_wizFailWhy == 1) {
             _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_REJECT_FMT),
                         (unsigned)g_usbDiag.skipVid, (unsigned)g_usbDiag.skipPid);
@@ -1945,14 +2043,73 @@ static VOID draw_wizard(VOID) {
             _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_START_FMT),
                         (unsigned)g_status.dongleVid, (unsigned)g_status.donglePid);
         }
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, msg);
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 150.0f, T->modalSub, L(S_WIZ_FAIL_ASK));
-        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
-        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_OPT_REPORT_SHORT));
-        Ui_DrawXboxBtn(mx + 260.0f, by, 26.0f, "X", XCOL_BLUE);
-        Ui_DrawText(UI_FONT_BODY, mx + 294.0f, by, T->modalText, L(S_WIZ_RETRY));
-        Ui_DrawXboxBtn(mx + 450.0f, by, 26.0f, "B", XCOL_RED);
-        Ui_DrawText(UI_FONT_BODY, mx + 484.0f, by, T->modalText, L(S_WIZ_SKIP));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, msg);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 250.0f, rw, T->rightText, L(S_WIZ_FAIL_ASK));
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_OPT_REPORT_SHORT); nleg++;
+        leg[nleg].kind = LEG_X; leg[nleg].key = "X"; leg[nleg].label = L(S_WIZ_RETRY);        nleg++;
+        leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);         nleg++;
+    }
+    draw_legend(leg, nleg);
+}
+
+/* Options: a short top list (three groups, updates, about, quit); A on a group opens its items, B goes back */
+typedef enum {
+    OI_LANG = 0, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG,
+    OI_UPD, OI_ABOUT, OI_QUIT, OI_G_GENERAL, OI_G_AUDIO, OI_G_HELP
+} OPT_ITEM;
+static const BYTE g_optTop[]     = { OI_G_GENERAL, OI_G_AUDIO, OI_G_HELP, OI_UPD, OI_ABOUT, OI_QUIT };
+static const BYTE g_optGeneral[] = { OI_LANG, OI_SFX };
+static const BYTE g_optAudio[]   = { OI_PREF_AUDIO, OI_AUTORC };
+static const BYTE g_optHelp[]    = { OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG };
+static int g_optGroup  = -1; /* -1 top list, else OI_G_* */
+static int g_optTopSel = 0;
+
+static const BYTE* opt_list(int* count) {
+    if (g_optGroup == OI_G_GENERAL) { *count = (int)sizeof(g_optGeneral); return g_optGeneral; }
+    if (g_optGroup == OI_G_AUDIO)   { *count = (int)sizeof(g_optAudio);   return g_optAudio; }
+    if (g_optGroup == OI_G_HELP)    { *count = (int)sizeof(g_optHelp);    return g_optHelp; }
+    *count = (int)sizeof(g_optTop);
+    return g_optTop;
+}
+
+static int opt_current(VOID) {
+    int n;
+    const BYTE* list = opt_list(&n);
+    if (g_optSel >= n) g_optSel = n - 1;
+    return list[g_optSel];
+}
+
+static const char* opt_title(int item) {
+    switch (item) {
+    case OI_LANG:       return L(S_OPT_LANG);
+    case OI_SFX:        return L(S_OPT_SFX);
+    case OI_PREF_AUDIO: return L(S_OPT_PREF_AUDIO);
+    case OI_AUTORC:     return L(S_OPT_AUTORC);
+    case OI_GUIDE:      return L(S_WIZ_GUIDE);
+    case OI_SHORTCUTS:  return L(S_OPT_SHORTCUTS);
+    case OI_REPORT:     return L(S_OPT_REPORT);
+    case OI_LOG:        return L(S_OPT_LOG);
+    case OI_UPD:        return L(S_OPT_UPD);
+    case OI_ABOUT:      return L(S_OPT_ABOUT);
+    case OI_G_GENERAL:  return L(S_OPT_G_GENERAL);
+    case OI_G_AUDIO:    return L(S_OPT_G_AUDIO);
+    case OI_G_HELP:     return L(S_OPT_G_HELP);
+    default:            return L(S_OPT_QUIT);
+    }
+}
+
+static UINT opt_icon(int item) {
+    switch (item) {
+    case OI_SFX:        return g_sfxEnabled ? UI_ICON_SPEAKER : UI_ICON_MUTE;
+    case OI_PREF_AUDIO: case OI_G_AUDIO: return UI_ICON_HEADPHONES;
+    case OI_AUTORC:     return UI_ICON_BLUETOOTH;
+    case OI_GUIDE:      return UI_ICON_CHECK;
+    case OI_SHORTCUTS:  return UI_ICON_PAD_XBOX;
+    case OI_REPORT:     case OI_G_HELP: return UI_ICON_WARN;
+    case OI_LOG:        return UI_ICON_USB;
+    case OI_UPD:        return UI_ICON_SEARCH;
+    case OI_QUIT:       return UI_ICON_EXIT;
+    default:            return UI_ICON_SETTINGS;
     }
 }
 
@@ -1961,7 +2118,9 @@ static VOID draw_screen_options(VOID) {
     float px = PANEL_X + ox;
     float rx = px + LEFT_W + 32.0f;
     float rw = RIGHT_W - 64.0f;
-    LEGEND_ITEM leg[3];
+    LEGEND_ITEM leg[2];
+    int   i, n, cur = opt_current();
+    const BYTE* list = opt_list(&n);
 
     static const char* const langNames[4] = { NULL, "Español", "English", "Português" };
     const char* langVal = (g_langSetting >= 1 && g_langSetting <= 3) ? langNames[g_langSetting] : L(S_LANG_AUTO);
@@ -1969,7 +2128,7 @@ static VOID draw_screen_options(VOID) {
     char prefName[BT360_IPC_NAME_LEN + 8];
     char prefShort[24];
 
-    draw_system_shell(L(S_ROOT_LBL_5));
+    draw_system_shell(g_optGroup < 0 ? L(S_ROOT_LBL_5) : opt_title(g_optGroup));
     draw_split_container(ox);
 
     _snprintf_s(langBuf, sizeof(langBuf), _TRUNCATE, "< %s >", langVal);
@@ -1982,54 +2141,43 @@ static VOID draw_screen_options(VOID) {
     } else {
         _snprintf_s(prefShort, sizeof(prefShort), _TRUNCATE, "< %s >", prefName);
     }
-    draw_settings_row(px, PANEL_Y + 0.0f * ROW_H, LEFT_W,
-                      g_sfxEnabled ? UI_ICON_SPEAKER : UI_ICON_MUTE,
-                      L(S_OPT_SFX), g_sfxEnabled ? L(S_OPT_ON) : L(S_OPT_OFF), (g_optSel == 0));
-    draw_settings_row(px, PANEL_Y + 1.0f * ROW_H, LEFT_W, UI_ICON_SETTINGS,
-                      L(S_OPT_LANG), langBuf, (g_optSel == 1));
-    draw_settings_row(px, PANEL_Y + 2.0f * ROW_H, LEFT_W, UI_ICON_HEADPHONES,
-                      L(S_OPT_PREF_AUDIO), prefShort, (g_optSel == 2));
-    draw_settings_row(px, PANEL_Y + 3.0f * ROW_H, LEFT_W, UI_ICON_BLUETOOTH,
-                      L(S_OPT_AUTORC), g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO), (g_optSel == 3));
-    draw_settings_row(px, PANEL_Y + 4.0f * ROW_H, LEFT_W, UI_ICON_PAD_XBOX,
-                      L(S_OPT_SHORTCUTS), "", (g_optSel == 4));
-    draw_settings_row(px, PANEL_Y + 5.0f * ROW_H, LEFT_W, UI_ICON_SETTINGS,
-                      L(S_OPT_ABOUT), "v" BLUE360_VERSION, (g_optSel == 5));
-    draw_settings_row(px, PANEL_Y + 6.0f * ROW_H, LEFT_W, UI_ICON_SEARCH,
-                      L(S_OPT_UPD), "", (g_optSel == 6));
-    draw_settings_row(px, PANEL_Y + 7.0f * ROW_H, LEFT_W, UI_ICON_USB,
-                      L(S_OPT_LOG), "", (g_optSel == 7));
-    draw_settings_row(px, PANEL_Y + 8.0f * ROW_H, LEFT_W, UI_ICON_WARN,
-                      L(S_OPT_REPORT), "", (g_optSel == 8));
-    draw_settings_row(px, PANEL_Y + 9.0f * ROW_H, LEFT_W, UI_ICON_EXIT,
-                      L(S_OPT_QUIT), "", (g_optSel == 9));
+    for (i = 0; i < n; i++) {
+        int it = list[i];
+        const char* val = (it == OI_LANG) ? langBuf
+                        : (it == OI_SFX) ? (g_sfxEnabled ? L(S_OPT_ON) : L(S_OPT_OFF))
+                        : (it == OI_PREF_AUDIO) ? prefShort
+                        : (it == OI_AUTORC) ? (g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO))
+                        : (it == OI_ABOUT) ? "v" BLUE360_VERSION
+                        : (it >= OI_G_GENERAL) ? ">" : "";
+        draw_settings_row(px, PANEL_Y + (float)i * ROW_H, LEFT_W, opt_icon(it), opt_title(it), val, (g_optSel == i));
+    }
 
     /* Dynamic right panel matching selected option */
-    if (g_optSel == 0) {
+    if (cur == OI_SFX) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_SFX));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_SFX_DESC));
-    } else if (g_optSel == 1) {
+    } else if (cur == OI_LANG) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_LANG));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_LANG_DESC));
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 186.0f, XCOL_LIME, langVal);
-    } else if (g_optSel == 2) {
+    } else if (cur == OI_PREF_AUDIO) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_PREF_AUDIO));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_PREF_DESC));
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 186.0f, XCOL_LIME, prefName);
-    } else if (g_optSel == 3) {
+    } else if (cur == OI_AUTORC) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_AUTORC_TITLE));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_AUTORC_DESC));
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 250.0f, XCOL_LIME, g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO));
-    } else if (g_optSel == 4) {
+    } else if (cur == OI_SHORTCUTS) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_SHORTCUTS));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightText, L(S_OPT_SC_INTRO));
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 132.0f, T->rightSub, L(S_OPT_SC_BODY));
-    } else if (g_optSel == 5) {
+    } else if (cur == OI_ABOUT) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 28.0f, T->rightText, L(S_OPT_ABOUT));
         Ui_FillRect(rx, PANEL_Y + 66.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 80.0f, T->rightText, L(S_ABOUT_LINE));
@@ -2044,7 +2192,7 @@ static VOID draw_screen_options(VOID) {
         Ui_DrawTextF(UI_FONT_CAPTION, rx, PANEL_Y + 440.0f, T->rightSub, L(S_ABOUT_ADAPTER_FMT),
                      (g_ipc.loaded && g_status.dongleReady) ? L(S_CONNECTED) : L(S_NOT_DETECTED),
                      (unsigned long)g_status.pairedCount);
-    } else if (g_optSel == 6) {
+    } else if (cur == OI_UPD) {
         UPD_STATE us = Upd_GetState();
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_UPD));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
@@ -2058,14 +2206,23 @@ static VOID draw_screen_options(VOID) {
             Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 230.0f, XCOL_RED, L(S_UPD_NOCONN));
             Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 258.0f, T->rightSub, Upd_Error());
         }
-    } else if (g_optSel == 7) {
+    } else if (cur == OI_LOG) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_LOG));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_LOG_DESC));
-    } else if (g_optSel == 8) {
+    } else if (cur == OI_REPORT) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_REPORT));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_REPORT_DESC));
+    } else if (cur == OI_GUIDE) {
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_WIZ_GUIDE));
+        Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 90.0f, rw, T->rightSub, L(S_OPT_GUIDE_DESC));
+    } else if (cur >= OI_G_GENERAL) {
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, opt_title(cur));
+        Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 90.0f, rw, T->rightSub, 
+                      L(cur == OI_G_GENERAL ? S_OPT_G_GENERAL_DESC : cur == OI_G_AUDIO ? S_OPT_G_AUDIO_DESC : S_OPT_G_HELP_DESC));
     } else {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_QUIT));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
@@ -2073,9 +2230,8 @@ static VOID draw_screen_options(VOID) {
     }
 
     leg[0].kind = LEG_A; leg[0].key = "A"; leg[0].label = L(S_SELECT);
-    leg[1].kind = LEG_X; leg[1].key = "X"; leg[1].label = L(S_WIZ_GUIDE);
-    leg[2].kind = LEG_B; leg[2].key = "B"; leg[2].label = L(S_BACK);
-    draw_legend(leg, 3);
+    leg[1].kind = LEG_B; leg[1].key = "B"; leg[1].label = L(S_BACK);
+    draw_legend(leg, 2);
 }
 
 /* --- D-Pad + Left Stick hold-repeat navigation --- */
@@ -2276,6 +2432,14 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
         return TRUE;
     }
 
+    /* Inside an Options group, B returns to the Options list */
+    if (g_screen == SCREEN_OPTIONS && g_optGroup >= 0 && (pressed & XINPUT_GAMEPAD_B)) {
+        g_optGroup = -1;
+        g_optSel   = g_optTopSel;
+        play_sfx(SFX_BACK);
+        return TRUE;
+    }
+
     /* Back button returns cleanly to Root on all sub-screens */
     if (pressed & XINPUT_GAMEPAD_B) {
         go_screen(SCREEN_ROOT, FALSE);
@@ -2284,45 +2448,52 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
 
     /* --- SCREEN_OPTIONS --- */
     if (g_screen == SCREEN_OPTIONS) {
-        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_optSel = (g_optSel + 9) % 10; play_sfx(SFX_FOCUS); }
-        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_optSel = (g_optSel + 1) % 10; play_sfx(SFX_FOCUS); }
+        int  n, cur = opt_current();
+        BOOL change = ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)));
+        opt_list(&n);
+        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_optSel = (g_optSel + n - 1) % n; play_sfx(SFX_FOCUS); }
+        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_optSel = (g_optSel + 1) % n; play_sfx(SFX_FOCUS); }
 
-        if (g_optSel == 0 && ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)))) {
+        if (cur >= OI_G_GENERAL && (pressed & XINPUT_GAMEPAD_A)) {
+            g_optTopSel = g_optSel;
+            g_optGroup  = cur;
+            g_optSel    = 0;
+            play_sfx(SFX_CONFIRM);
+        } else if (cur == OI_SFX && change) {
             g_sfxEnabled = g_sfxEnabled ? FALSE : TRUE;
             settings_save();
             play_sfx(SFX_CONFIRM);
             set_toast(g_sfxEnabled ? L(S_T_SFX_ON) : L(S_T_SFX_OFF));
-        } else if (g_optSel == 1 && ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)))) {
+        } else if (cur == OI_LANG && change) {
             /* Cycle Automático -> Español -> English -> Português, saved immediately */
             g_langSetting = (nav & XINPUT_GAMEPAD_DPAD_LEFT) ? ((g_langSetting + 3) % 4) : ((g_langSetting + 1) % 4);
             lang_apply();
             settings_save();
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 2 && ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)))) {
+        } else if (cur == OI_PREF_AUDIO && change) {
             pref_audio_cycle((nav & XINPUT_GAMEPAD_DPAD_LEFT) ? -1 : 1);
             settings_save();
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 3 && ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)))) {
+        } else if (cur == OI_AUTORC && change) {
             g_audioAutoReconnect = g_audioAutoReconnect ? FALSE : TRUE;
             settings_save();
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 6 && (pressed & XINPUT_GAMEPAD_A)) {
+        } else if (cur == OI_UPD && (pressed & XINPUT_GAMEPAD_A)) {
             g_updManual    = TRUE;
             g_updDismissed = FALSE; /* a manual check always shows the update dialog */
             Upd_StartCheck();
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 7 && (pressed & XINPUT_GAMEPAD_A)) {
+        } else if (cur == OI_LOG && (pressed & XINPUT_GAMEPAD_A)) {
             log_copy_start();
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 8 && (pressed & XINPUT_GAMEPAD_A)) {
+        } else if (cur == OI_REPORT && (pressed & XINPUT_GAMEPAD_A)) {
             g_repUi = 1;
             play_sfx(SFX_CONFIRM);
-        } else if (g_optSel == 9 && (pressed & XINPUT_GAMEPAD_A)) {
-            return FALSE;
-        }
-        if (pressed & XINPUT_GAMEPAD_X) {
+        } else if (cur == OI_GUIDE && (pressed & XINPUT_GAMEPAD_A)) {
             wiz_goto(WIZ_WELCOME);
             play_sfx(SFX_CONFIRM);
+        } else if (cur == OI_QUIT && (pressed & XINPUT_GAMEPAD_A)) {
+            return FALSE;
         }
         return TRUE;
     }
@@ -2572,6 +2743,7 @@ void __cdecl main(void) {
     lang_apply();
     settings_save(); /* publish the resolved language (byte 2) for bt360.xex */
     resolve_ipc();
+    aurora_art_install();
     wiz_start_at_launch();
     poll_ipc_data();
     reload_edit_profile();
@@ -2658,7 +2830,8 @@ void __cdecl main(void) {
         g_volAnim += ((float)g_audioStatus.volume - g_volAnim) * 0.28f;
 
         Ui_BeginFrame(T->bgBot);
-        if (g_screen == SCREEN_ROOT)         draw_screen_root();
+        if (g_wiz != WIZ_NONE)               draw_wizard(); /* its own screen, nothing behind it */
+        else if (g_screen == SCREEN_ROOT)    draw_screen_root();
         else if (g_screen == SCREEN_DEVICES) draw_screen_devices();
         else if (g_screen == SCREEN_AUDIO)   draw_screen_audio();
         else if (g_screen == SCREEN_PADS)    draw_screen_pads();
@@ -2666,9 +2839,8 @@ void __cdecl main(void) {
         else if (g_screen == SCREEN_TESTER)  draw_screen_tester();
         else                                 draw_screen_options();
         if (g_repUi != 0) draw_report_modal();
-        else if (g_wiz != WIZ_NONE) draw_wizard();
         else if (g_instUi != INSTUI_NONE) draw_install_modal();
-        else if (update_modal_active()) draw_update_modal();
+        else if (g_wiz == WIZ_NONE && update_modal_active()) draw_update_modal(); /* waits for the guide */
         if (g_logCopy == 1) draw_log_copy_overlay();
         Ui_EndFrame();
     }

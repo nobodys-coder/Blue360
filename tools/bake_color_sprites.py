@@ -18,8 +18,10 @@ BIG      = SPRITE_S * SS
 COUNT    = 5
 PAD_W    = 500               # controller drawing for the tester, below the sprite row
 PAD_H    = 358               # 750.6 x 536.9 SVG scaled to 500 wide
+LOGO     = os.path.normpath(os.path.join(BASE_DIR, "..", "assets", "aurora", "icon.png"))  # Blue360 icon (welcome guide)
+LOGO_S   = 128
 SHEET_W  = 512
-SHEET_H  = SPRITE_S + PAD_H  # 64 + 358
+SHEET_H  = SPRITE_S + PAD_H + LOGO_S  # 64 + 358 + 128
 
 
 def circle_mask(r_frac, blur=0):
@@ -160,6 +162,8 @@ def main():
     for i, sp in enumerate(sprites):
         sheet.paste(sp, (i * SPRITE_S, 0))
     sheet.paste(pad_drawing(), (0, SPRITE_S))
+    sheet.paste(Image.open(LOGO).convert("RGBA").resize((LOGO_S, LOGO_S), Image.Resampling.LANCZOS),
+                (0, SPRITE_S + PAD_H))
 
     os.makedirs(os.path.dirname(PREVIEW), exist_ok=True)
     sheet.save(PREVIEW)
@@ -191,6 +195,8 @@ def main():
         "/* Controller drawing (CC0, Grumbel / Open Clip Art) at (0, UI_COLOR_SPRITE_S) */",
         f"#define UI_COLOR_PAD_W      {PAD_W}u",
         f"#define UI_COLOR_PAD_H      {PAD_H}u",
+        "/* Blue360 icon (assets/aurora/icon.png) at (0, UI_COLOR_SPRITE_S + UI_COLOR_PAD_H) */",
+        f"#define UI_COLOR_LOGO_S     {LOGO_S}u",
         f"#define UI_COLOR_RLE_SIZE   {len(comp)}u",
         "",
         f"static const uint8_t g_uiColorAtlasRle[{len(comp)}] = {{",

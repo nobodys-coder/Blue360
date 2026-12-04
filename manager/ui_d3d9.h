@@ -81,6 +81,7 @@ VOID  Ui_DrawIconRect(UINT iconId, float x, float y, float w, float h, DWORD col
 VOID  Ui_DrawIconExact(UINT iconId, float x, float y, DWORD color);
 VOID  Ui_DrawColorSprite(UINT spriteId, float x, float y, float size, DWORD tint);
 VOID  Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint); /* CC0 controller drawing (500x358 source) */
+VOID  Ui_DrawColorLogo(float x, float y, float size, DWORD tint);       /* Blue360 icon (128x128 source) */
 
 VOID  Ui_DrawRoL(float x, float y, float size, int playerIdx, BOOL active, DWORD activeCol, DWORD ringCol);
 VOID  Ui_DrawXboxBtn(float x, float y, float size, const char* label, DWORD faceCol);

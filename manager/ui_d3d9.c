@@ -574,7 +574,15 @@ VOID Ui_DrawColorSprite(UINT spriteId, float x, float y, float size, DWORD tint)
 VOID Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint) {
     push_quad4_mode(x, y, w, h,
                     0.0f, (float)UI_COLOR_SPRITE_S / (float)UI_COLOR_ATLAS_H,
-                    (float)UI_COLOR_PAD_W / (float)UI_COLOR_ATLAS_W, 1.0f,
+                    (float)UI_COLOR_PAD_W / (float)UI_COLOR_ATLAS_W,
+                    (float)(UI_COLOR_SPRITE_S + UI_COLOR_PAD_H) / (float)UI_COLOR_ATLAS_H,
+                    tint, tint, tint, tint, 2);
+}
+
+VOID Ui_DrawColorLogo(float x, float y, float size, DWORD tint) {
+    push_quad4_mode(x, y, size, size,
+                    0.0f, (float)(UI_COLOR_SPRITE_S + UI_COLOR_PAD_H) / (float)UI_COLOR_ATLAS_H,
+                    (float)UI_COLOR_LOGO_S / (float)UI_COLOR_ATLAS_W, 1.0f,
                     tint, tint, tint, tint, 2);
 }
 
