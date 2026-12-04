@@ -324,7 +324,9 @@ static DWORD Hook_XamInputSetState(DWORD dwUserIndex, DWORD dwFlags, XINPUT_VIBR
     int   slot;
 
     if ((u & 0xFFu) == 0xFFu) u = 0u;
-    if (status != ERROR_DEVICE_NOT_CONNECTED || u >= 4u) {
+    /* Not only NOT_CONNECTED: once XAM binds the virtual pad, its XInputdSetState hits the H1 guard and
+     * comes back as success, so games' rumble never reached us (v3.2.5 regression) */
+    if (u >= 4u) {
         return status;
     }
 
@@ -341,7 +343,7 @@ static DWORD Hook_XamInputSetState(DWORD dwUserIndex, DWORD dwFlags, XINPUT_VIBR
     }
     KfReleaseSpinLock(&g_padLock, oldIrql);
 
-    return (slot >= 0) ? ERROR_SUCCESS : status;
+    return (slot >= 0 && status == ERROR_DEVICE_NOT_CONNECTED) ? ERROR_SUCCESS : status;
 }
 
 /* Integrated UsbdSecPatch (InvoxiPlayGames): lets wired 3rd-party XInput USB controllers work natively with rumble */

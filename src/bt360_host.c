@@ -69,6 +69,8 @@ typedef struct _BT_ACTIVE_PAD {
     BOOL             rumblePending;   /* last rumble not accepted by the stack yet: resend next tick */
     uint8_t          rumbleL, rumbleR;
     uint8_t          rumbleBuf[8];    /* BLE write is async and keeps a pointer: per-pad buffer */
+    DWORD            rumbleTick;      /* last BLE rumble write: capped so it doesn't starve A2DP airtime */
+    uint8_t          rumbleLogN;
     char             name[BT360_IPC_NAME_LEN];
 } BT_ACTIVE_PAD;
 
@@ -2214,11 +2216,21 @@ static VOID pump_rumble_feedback(VOID) {
                 }
             } else if (g_activePads[i].isBle && g_activePads[i].hidCid != 0 &&
                        g_activePads[i].padType == BT_PAD_XBOX_BLE) {
+                DWORD nowR = GetTickCount();
+                /* Each write waits for an ATT response; at the game's frame rate it ate the radio the headset needs */
+                if ((nowR - g_activePads[i].rumbleTick) < 50u) {
+                    continue; /* stays pending: the newest value goes out on a later tick */
+                }
+                g_activePads[i].rumbleTick = nowR;
                 len = BtHid_BuildXboxBleRumble(g_activePads[i].rumbleBuf,
                                                sizeof(g_activePads[i].rumbleBuf), left, right);
                 if (len > 0) {
                     st = hids_host_send_write_report(g_activePads[i].hidCid, 0x03u, HID_REPORT_TYPE_OUTPUT,
                                                      g_activePads[i].rumbleBuf, (uint8_t)len);
+                }
+                if (g_activePads[i].rumbleLogN < 4u) { /* diagnose "Xbox One doesn't vibrate": first writes per link */
+                    g_activePads[i].rumbleLogN++;
+                    BtLog_Printf("RUMBLE BLE: L=%u R=%u -> st=0x%02X (0C = hids ocupado)", left, right, st);
                 }
             }
             /* Only busy is worth retrying; anything else (no report, not connected) would retry forever */
