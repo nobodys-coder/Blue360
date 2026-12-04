@@ -123,6 +123,10 @@ static KDPC_K            g_txDpc;
 static volatile BOOL     g_lastMatchIsBt = FALSE;
 static volatile USHORT   g_lastMatchVid  = 0;
 static volatile USHORT   g_lastMatchPid  = 0;
+/* Last rejected USB device that could be a Bluetooth adapter (for the Manager's welcome wizard) */
+static volatile USHORT   g_skipVid = 0, g_skipPid = 0;
+static volatile BYTE     g_skipCls[4];
+static volatile DWORD    g_skipTick = 0, g_matchTick = 0;
 
 /*
  * Selective USB boot-grab for retail kernel 2.0.17559.0 (from Jacckii/Xbox360-Series-Controllers-Native):
@@ -685,6 +689,20 @@ static BOOL BtMatchDevice(
                          InterfaceDesc ? (unsigned)InterfaceDesc->bInterfaceClass : 0xFFu,
                          InterfaceDesc ? (unsigned)InterfaceDesc->bInterfaceSubClass : 0xFFu,
                          InterfaceDesc ? (unsigned)InterfaceDesc->bInterfaceProtocol : 0xFFu);
+            /* Wireless (E0) or vendor-specific (FF) class: likely an adapter we do not support yet
+             * (e.g. Broadcom BCM20702 is FF). Xbox-protocol wired pads (FF/5D, FF/47) are not. */
+            if (InterfaceDesc != NULL &&
+                (DeviceDesc->bDeviceClass == 0xE0u || DeviceDesc->bDeviceClass == 0xFFu ||
+                 InterfaceDesc->bInterfaceClass == 0xE0u || InterfaceDesc->bInterfaceClass == 0xFFu) &&
+                InterfaceDesc->bInterfaceSubClass != 0x5Du && InterfaceDesc->bInterfaceSubClass != 0x47u) {
+                g_skipVid    = vid;
+                g_skipPid    = pid;
+                g_skipCls[0] = DeviceDesc->bDeviceClass;
+                g_skipCls[1] = InterfaceDesc->bInterfaceClass;
+                g_skipCls[2] = InterfaceDesc->bInterfaceSubClass;
+                g_skipCls[3] = InterfaceDesc->bInterfaceProtocol;
+                g_skipTick   = GetTickCount() | 1u; /* never 0: 0 means "none seen" */
+            }
         }
         return FALSE;
     }
@@ -698,6 +716,7 @@ static BOOL BtMatchDevice(
     g_lastMatchIsBt = TRUE;
     g_lastMatchVid  = vid;
     g_lastMatchPid  = pid;
+    g_matchTick     = GetTickCount() | 1u;
     BtLog_Printf("USB MATCH: Dongle BT VID=%04X PID=%04X Dev=%02X/%02X/%02X If=%02X/%02X/%02X",
                  (unsigned)vid, (unsigned)pid,
                  (unsigned)DeviceDesc->bDeviceClass,
@@ -1165,6 +1184,14 @@ VOID BtUsb_GetDongleInfo(USHORT* vid, USHORT* pid, USHORT* rev, BYTE* epInt, BYT
     if (epInt)     *epInt     = g_usb.intEpAddr;
     if (epBulkIn)  *epBulkIn  = g_usb.bulkInAddr;
     if (epBulkOut) *epBulkOut = g_usb.bulkOutAddr;
+}
+
+VOID BtUsb_GetDiagInfo(USHORT* skipVid, USHORT* skipPid, BYTE skipCls[4], DWORD* skipTick, DWORD* matchTick) {
+    *skipVid   = g_skipVid;
+    *skipPid   = g_skipPid;
+    skipCls[0] = g_skipCls[0]; skipCls[1] = g_skipCls[1]; skipCls[2] = g_skipCls[2]; skipCls[3] = g_skipCls[3];
+    *skipTick  = g_skipTick;
+    *matchTick = g_matchTick;
 }
 
 VOID BtUsb_SetLocalBdAddr(const uint8_t bdAddr[6]) {

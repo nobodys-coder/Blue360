@@ -41,6 +41,7 @@ typedef BOOL  (*PFN_DISCONNECT_AUDIO)(VOID);
 typedef BOOL  (*PFN_SET_MUTE)(BOOL);
 typedef BOOL  (*PFN_SET_CAPTURE)(BOOL);
 typedef BOOL  (*PFN_PLAY_TONE)(VOID);
+typedef BOOL  (*PFN_GET_USB_DIAG)(BT360_IPC_USB_DIAG*);
 
 typedef struct _BT360_IPC_API {
     BOOL                 loaded;
@@ -68,9 +69,11 @@ typedef struct _BT360_IPC_API {
     PFN_SET_MUTE         SetMute;
     PFN_SET_CAPTURE      SetAudioCapture;
     PFN_PLAY_TONE        PlayTestTone;
+    PFN_GET_USB_DIAG     GetUsbDiag;   /* NULL on plugins older than v3.2.5 */
 } BT360_IPC_API;
 
 static BT360_IPC_API g_ipc;
+static BT360_IPC_USB_DIAG g_usbDiag;
 
 /*
  * Authentic Xbox 360 System Settings ("Configuración de Bluetooth") palette.
@@ -556,6 +559,7 @@ static BOOL resolve_ipc(VOID) {
     XexGetProcedureAddress(hMod, BT360_ORD_SET_MUTE,            (PVOID*)&g_ipc.SetMute);
     XexGetProcedureAddress(hMod, BT360_ORD_SET_AUDIO_CAPTURE,   (PVOID*)&g_ipc.SetAudioCapture);
     XexGetProcedureAddress(hMod, BT360_ORD_PLAY_TEST_TONE,      (PVOID*)&g_ipc.PlayTestTone);
+    XexGetProcedureAddress(hMod, BT360_ORD_GET_USB_DIAG,        (PVOID*)&g_ipc.GetUsbDiag);
 
     g_ipc.loaded = (g_ipc.GetStatus != NULL) ? TRUE : FALSE;
     return g_ipc.loaded;
@@ -589,6 +593,7 @@ static VOID poll_ipc_data(VOID) {
     if (g_ipc.GetStatus)      g_ipc.GetStatus(&g_status);
     if (g_ipc.GetActivePorts) g_ipc.GetActivePorts(g_ports);
     if (g_ipc.GetAudioStatus) g_ipc.GetAudioStatus(&g_audioStatus);
+    if (g_ipc.GetUsbDiag)     g_ipc.GetUsbDiag(&g_usbDiag);
 
     g_btListCount = 0;
     if (g_ipc.GetPaired && g_ipc.GetPaired(paired, BT360_IPC_MAX_DEVICES, &pCnt)) {
@@ -1520,9 +1525,15 @@ static DWORD report_build(VOID) {
     }
     tail[n] = '\0';
     _snprintf_s(g_report, sizeof(g_report), _TRUNCATE,
-                "Blue360 report\nversion: %s\ndongle: %s\nplugin: %s\nadapter_ready: %s\npaired: %lu\nlang: %d\n\n",
+                "Blue360 report\nversion: %s\ndongle: %s\nplugin: %s\nadapter_ready: %s\nstack_working: %s\n"
+                "usb_rejected: %04X:%04X class %02X/%02X/%02X/%02X\nhci_manufacturer: %u\npaired: %lu\nlang: %d\n\n",
                 BLUE360_VERSION, dongle, g_ipc.loaded ? "si" : "no",
                 (g_ipc.loaded && g_status.dongleReady) ? "si" : "no",
+                (g_ipc.loaded && g_status.btStackWorking) ? "si" : "no",
+                (unsigned)g_usbDiag.skipVid, (unsigned)g_usbDiag.skipPid,
+                (unsigned)g_usbDiag.skipClass[0], (unsigned)g_usbDiag.skipClass[1],
+                (unsigned)g_usbDiag.skipClass[2], (unsigned)g_usbDiag.skipClass[3],
+                (unsigned)g_usbDiag.hciManufacturer,
                 (unsigned long)g_status.pairedCount, g_langSetting);
     pos = strlen(g_report);
     {
@@ -1798,12 +1809,159 @@ static VOID draw_install_modal(VOID) {
     Ui_DrawText(UI_FONT_BODY, mx + 62.0f, my + mh - 56.0f, T->modalText, L(S_UPD_OK));
 }
 
+/* --- Welcome wizard: first launch (until Hdd1:\blue360_welcome.done exists) or X in Options --- */
+#define WELCOME_DONE_FILE   "Hdd1:\\blue360_welcome.done"
+#define WIZ_START_FAIL_MS   15000u /* adapter accepted but the Bluetooth stack never started */
+#define WIZ_GRACE_MS        3000u  /* let a just-plugged adapter finish matching before judging */
+#define WIZ_NOTHING_HINT_MS 30000u
+typedef enum { WIZ_NONE = 0, WIZ_WELCOME, WIZ_NOPLUGIN, WIZ_DONGLE, WIZ_OK, WIZ_FAIL } WIZ_STEP;
+static WIZ_STEP g_wiz = WIZ_NONE;
+static DWORD    g_wizStepTick;
+static int      g_wizFailWhy;           /* 1 = model not recognized, 2 = recognized but did not start */
+static DWORD    g_wizBaseMatch, g_wizBaseSkip; /* plugin ticks already judged (Retry ignores them) */
+
+static VOID wiz_goto(WIZ_STEP s) { g_wiz = s; g_wizStepTick = GetTickCount(); }
+
+static VOID wiz_finish(VOID) {
+    FILE* fp = fopen(WELCOME_DONE_FILE, "wb");
+    if (fp != NULL) fclose(fp);
+    g_wiz = WIZ_NONE;
+}
+
+static VOID wiz_start_at_launch(VOID) {
+    if (GetFileAttributesA(WELCOME_DONE_FILE) != (DWORD)-1) install_check_at_start();
+    else wiz_goto(WIZ_WELCOME);
+}
+
+static VOID wiz_dongle_start(BOOL retry) {
+    /* first try also judges an adapter plugged in before power-on; Retry only judges new events */
+    g_wizBaseMatch = retry ? g_usbDiag.matchTick : 0u;
+    g_wizBaseSkip  = retry ? g_usbDiag.skipTick : 0u;
+    wiz_goto(WIZ_DONGLE);
+}
+
+static VOID wiz_dongle_tick(VOID) {
+    DWORD inStep = GetTickCount() - g_wizStepTick;
+    BOOL  newMatch = (g_usbDiag.matchTick != 0u && g_usbDiag.matchTick != g_wizBaseMatch);
+    BOOL  newSkip  = (g_usbDiag.skipTick != 0u && g_usbDiag.skipTick != g_wizBaseSkip);
+    BOOL  noStart;
+    if (g_status.btStackWorking) { wiz_goto(WIZ_OK); play_sfx(SFX_CONFIRM); return; }
+    if (inStep < WIZ_GRACE_MS) return;
+    noStart = (g_ipc.GetUsbDiag != NULL)
+            ? (newMatch && g_usbDiag.nowTick - g_usbDiag.matchTick > WIZ_START_FAIL_MS)
+            : (g_status.dongleReady && inStep > WIZ_START_FAIL_MS); /* older plugin: no diagnosis */
+    if (noStart)                    g_wizFailWhy = 2;
+    else if (newSkip && !newMatch)  g_wizFailWhy = 1;
+    else return;
+    wiz_goto(WIZ_FAIL);
+    play_sfx(SFX_ERROR);
+}
+
+static const char* chip_name(uint16_t id, char* buf, size_t cap) {
+    switch (id) {
+    case 2:  return "Intel";
+    case 10: return "CSR (Qualcomm)";
+    case 15: return "Broadcom";
+    case 29: return "Qualcomm";
+    case 70: return "MediaTek";
+    case 93: return "Realtek";
+    case 0xFFFFu: return "?";
+    default: _snprintf_s(buf, cap, _TRUNCATE, "id %u", (unsigned)id); return buf;
+    }
+}
+
+static VOID wizard_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) {
+    WORD pressed = (WORD)(cur->wButtons & (~prev->wButtons));
+    if (g_wiz == WIZ_DONGLE) wiz_dongle_tick();
+    if (g_wiz == WIZ_WELCOME) {
+        if (pressed & XINPUT_GAMEPAD_A) {
+            play_sfx(SFX_CONFIRM);
+            if (g_ipc.loaded) { wiz_dongle_start(FALSE); return; }
+            install_check_at_start();
+            /* the install dialog takes over; after its restart the wizard opens again */
+            if (g_instUi != INSTUI_NONE) g_wiz = WIZ_NONE;
+            else wiz_goto(WIZ_NOPLUGIN);
+        } else if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
+    } else if (g_wiz == WIZ_NOPLUGIN) {
+        if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B)) { play_sfx(SFX_CONFIRM); g_wiz = WIZ_NONE; }
+    } else if (g_wiz == WIZ_DONGLE) {
+        if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
+    } else if (g_wiz == WIZ_OK) {
+        if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B)) { play_sfx(SFX_CONFIRM); wiz_finish(); }
+    } else if (g_wiz == WIZ_FAIL) {
+        if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); wiz_finish(); g_repUi = 1; }
+        else if (pressed & XINPUT_GAMEPAD_X) { play_sfx(SFX_CONFIRM); wiz_dongle_start(TRUE); }
+        else if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
+    }
+}
+
+static VOID draw_wizard(VOID) {
+    float mw = 640.0f, mh = 330.0f;
+    float mx = (UI_VIRTUAL_W - mw) * 0.5f;
+    float my = (UI_VIRTUAL_H - mh) * 0.5f;
+    float by = my + mh - 56.0f;
+    char  msg[256], chip[16];
+
+    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xB8080A0Du);
+    Ui_FillRect(mx, my, mw, mh, T->modalBg);
+    Ui_DrawBorder(mx, my, mw, mh, 2.0f, (g_wiz == WIZ_FAIL || g_wiz == WIZ_NOPLUGIN) ? XCOL_RED : XCOL_GREEN);
+
+    if (g_wiz == WIZ_WELCOME) {
+        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_TITLE));
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_WELCOME));
+        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_START));
+        Ui_DrawXboxBtn(mx + 240.0f, by, 26.0f, "B", XCOL_RED);
+        Ui_DrawText(UI_FONT_BODY, mx + 274.0f, by, T->modalText, L(S_WIZ_SKIP));
+    } else if (g_wiz == WIZ_NOPLUGIN) {
+        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_TITLE));
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_NOPLUGIN));
+        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_UPD_OK));
+    } else if (g_wiz == WIZ_DONGLE) {
+        DWORD t = GetTickCount();
+        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_DONGLE_TITLE));
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, L(S_WIZ_DONGLE));
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s%.*s", L(S_WIZ_WAITING), (int)((t / 350u) % 4u), "...");
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 150.0f, XCOL_LIME, msg);
+        if (t - g_wizStepTick > WIZ_NOTHING_HINT_MS) {
+            Ui_DrawText(UI_FONT_CAPTION, mx + 28.0f, my + 190.0f, T->modalSub, L(S_WIZ_NOTHING));
+        }
+        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "B", XCOL_RED);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_SKIP));
+    } else if (g_wiz == WIZ_OK) {
+        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_OK_TITLE));
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_OK_FMT),
+                    chip_name(g_ipc.GetUsbDiag ? g_usbDiag.hciManufacturer : 0xFFFFu, chip, sizeof(chip)));
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, msg);
+        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_WIZ_DONE));
+    } else if (g_wiz == WIZ_FAIL) {
+        Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_WIZ_FAIL_TITLE));
+        if (g_wizFailWhy == 1) {
+            _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_REJECT_FMT),
+                        (unsigned)g_usbDiag.skipVid, (unsigned)g_usbDiag.skipPid);
+        } else {
+            _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_START_FMT),
+                        (unsigned)g_status.dongleVid, (unsigned)g_status.donglePid);
+        }
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 70.0f, T->modalSub, msg);
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 150.0f, T->modalSub, L(S_WIZ_FAIL_ASK));
+        Ui_DrawXboxBtn(mx + 28.0f, by, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, by, T->modalText, L(S_OPT_REPORT_SHORT));
+        Ui_DrawXboxBtn(mx + 260.0f, by, 26.0f, "X", XCOL_BLUE);
+        Ui_DrawText(UI_FONT_BODY, mx + 294.0f, by, T->modalText, L(S_WIZ_RETRY));
+        Ui_DrawXboxBtn(mx + 450.0f, by, 26.0f, "B", XCOL_RED);
+        Ui_DrawText(UI_FONT_BODY, mx + 484.0f, by, T->modalText, L(S_WIZ_SKIP));
+    }
+}
+
 static VOID draw_screen_options(VOID) {
     float ox = g_slideAnim;
     float px = PANEL_X + ox;
     float rx = px + LEFT_W + 32.0f;
     float rw = RIGHT_W - 64.0f;
-    LEGEND_ITEM leg[2];
+    LEGEND_ITEM leg[3];
 
     static const char* const langNames[4] = { NULL, "Español", "English", "Português" };
     const char* langVal = (g_langSetting >= 1 && g_langSetting <= 3) ? langNames[g_langSetting] : L(S_LANG_AUTO);
@@ -1915,8 +2073,9 @@ static VOID draw_screen_options(VOID) {
     }
 
     leg[0].kind = LEG_A; leg[0].key = "A"; leg[0].label = L(S_SELECT);
-    leg[1].kind = LEG_B; leg[1].key = "B"; leg[1].label = L(S_BACK);
-    draw_legend(leg, 2);
+    leg[1].kind = LEG_X; leg[1].key = "X"; leg[1].label = L(S_WIZ_GUIDE);
+    leg[2].kind = LEG_B; leg[2].key = "B"; leg[2].label = L(S_BACK);
+    draw_legend(leg, 3);
 }
 
 /* --- D-Pad + Left Stick hold-repeat navigation --- */
@@ -2160,6 +2319,10 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
             play_sfx(SFX_CONFIRM);
         } else if (g_optSel == 9 && (pressed & XINPUT_GAMEPAD_A)) {
             return FALSE;
+        }
+        if (pressed & XINPUT_GAMEPAD_X) {
+            wiz_goto(WIZ_WELCOME);
+            play_sfx(SFX_CONFIRM);
         }
         return TRUE;
     }
@@ -2409,7 +2572,7 @@ void __cdecl main(void) {
     lang_apply();
     settings_save(); /* publish the resolved language (byte 2) for bt360.xex */
     resolve_ipc();
-    install_check_at_start();
+    wiz_start_at_launch();
     poll_ipc_data();
     reload_edit_profile();
     Upd_StartCheck();
@@ -2476,6 +2639,7 @@ void __cdecl main(void) {
 
         if (g_logCopy == 1) { /* copying: ignore input so the app can't exit mid-write */ }
         else if (g_repUi != 0) report_modal_input(&curGp, &prevGp);
+        else if (g_wiz != WIZ_NONE) wizard_input(&curGp, &prevGp);
         else if (g_instUi != INSTUI_NONE) install_modal_input(&curGp, &prevGp);
         else if (update_modal_active()) update_modal_input(&curGp, &prevGp);
         else running = handle_input(&curGp, &prevGp);
@@ -2502,6 +2666,7 @@ void __cdecl main(void) {
         else if (g_screen == SCREEN_TESTER)  draw_screen_tester();
         else                                 draw_screen_options();
         if (g_repUi != 0) draw_report_modal();
+        else if (g_wiz != WIZ_NONE) draw_wizard();
         else if (g_instUi != INSTUI_NONE) draw_install_modal();
         else if (update_modal_active()) draw_update_modal();
         if (g_logCopy == 1) draw_log_copy_overlay();

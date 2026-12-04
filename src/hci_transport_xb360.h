@@ -19,6 +19,8 @@ const hci_transport_t* BtUsb_GetTransport(VOID);
 BOOL BtUsb_IsDongleReady(VOID);
 ULONG BtUsb_GetAttachGeneration(VOID);
 VOID BtUsb_GetDongleInfo(USHORT* vid, USHORT* pid, USHORT* rev, BYTE* epInt, BYTE* epBulkIn, BYTE* epBulkOut);
+/* Last rejected adapter-like USB device and when the last BT dongle matched (ticks, 0 = never) */
+VOID BtUsb_GetDiagInfo(USHORT* skipVid, USHORT* skipPid, BYTE skipCls[4], DWORD* skipTick, DWORD* matchTick);
 
 /* Store local dongle BD_ADDR (big-endian standard display order) for DS3 USB pairing */
 VOID BtUsb_SetLocalBdAddr(const uint8_t bdAddr[6]);

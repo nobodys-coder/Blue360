@@ -24,3 +24,4 @@ EXPORTS
     Bt360Ipc_SetMute              @22
     Bt360Ipc_SetAudioCapture      @23
     Bt360Ipc_PlayTestTone         @24
+    Bt360Ipc_GetUsbDiag           @25

@@ -206,7 +206,26 @@
     X(S_REP_SENDING,      "Enviando reporte", "Sending report", "Enviando relatório") \
     X(S_REP_SENT_FMT,     "¡Gracias! Reporte enviado.\nSu número es #%s: menciónalo si\nnos escribes en GitHub.", "Thank you! Report sent.\nIts number is #%s: mention it if\nyou write to us on GitHub.", "Obrigado! Relatório enviado.\nO número é #%s: mencione-o se\nnos escrever no GitHub.") \
     X(S_REP_FAIL,         "No se pudo enviar. Revisa que la consola\ntenga internet e inténtalo de nuevo, o usa\n\"Copiar registro de errores a USB\".", "Could not send it. Check that the console\nis online and try again, or use\n\"Copy error log to USB\".", "Não foi possível enviar. Verifique se o console\ntem internet e tente de novo, ou use\n\"Copiar registro de erros para USB\".") \
-    X(S_T_LOG_SAVING,     "Guardando registro en USB","Saving log to USB", "Salvando registro no pendrive") \
+    X(S_OPT_REPORT_SHORT, "Enviar reporte", "Send report", "Enviar relatório") \
+    X(S_WIZ_TITLE,        "Bienvenido a Blue360", "Welcome to Blue360", "Bem-vindo ao Blue360") \
+    X(S_WIZ_WELCOME,      "Vamos a dejar todo listo en dos pasos:\n1. Comprobar que el plugin está instalado.\n2. Probar tu adaptador Bluetooth USB.", "Let's get everything ready in two steps:\n1. Check that the plugin is installed.\n2. Test your USB Bluetooth adapter.", "Vamos deixar tudo pronto em dois passos:\n1. Verificar se o plugin está instalado.\n2. Testar seu adaptador Bluetooth USB.") \
+    X(S_WIZ_START,        "Empezar", "Start", "Começar") \
+    X(S_WIZ_SKIP,         "Omitir", "Skip", "Pular") \
+    X(S_WIZ_DONE,         "Listo", "Done", "Pronto") \
+    X(S_WIZ_RETRY,        "Reintentar", "Retry", "Tentar de novo") \
+    X(S_WIZ_GUIDE,        "Guía de bienvenida", "Welcome guide", "Guia de boas-vindas") \
+    X(S_WIZ_NOPLUGIN,     "No encontramos el plugin bt360.xex junto a\nla app. Sigue la guía de instalación en\ngithub.com/sebastian09781/Blue360", "We could not find the bt360.xex plugin next\nto the app. Follow the install guide at\ngithub.com/sebastian09781/Blue360", "Não encontramos o plugin bt360.xex junto ao\napp. Siga o guia de instalação em\ngithub.com/sebastian09781/Blue360") \
+    X(S_WIZ_DONGLE_TITLE, "Conecta tu adaptador Bluetooth", "Plug in your Bluetooth adapter", "Conecte seu adaptador Bluetooth") \
+    X(S_WIZ_DONGLE,       "Conéctalo a un puerto USB de la consola,\nsin hubs. Lo probaremos automáticamente.", "Plug it into a USB port on the console,\nwithout a hub. We will test it automatically.", "Conecte-o a uma porta USB do console,\nsem hub. Vamos testá-lo automaticamente.") \
+    X(S_WIZ_WAITING,      "Esperando el adaptador", "Waiting for the adapter", "Aguardando o adaptador") \
+    X(S_WIZ_NOTHING,      "Aún no detectamos nada. Prueba otro puerto o\ndesconéctalo y vuelve a conectarlo.", "Nothing detected yet. Try another port, or\nunplug it and plug it back in.", "Nada detectado ainda. Tente outra porta ou\ndesconecte e conecte de novo.") \
+    X(S_WIZ_OK_TITLE,     "¡Tu adaptador es compatible!", "Your adapter is compatible!", "Seu adaptador é compatível!") \
+    X(S_WIZ_OK_FMT,       "Chip: %s\nYa puedes emparejar tus mandos y audífonos\ndesde el menú principal.", "Chip: %s\nYou can now pair your controllers and\nheadphones from the main menu.", "Chip: %s\nJá pode parear seus controles e fones\npelo menu principal.") \
+    X(S_WIZ_FAIL_TITLE,   "Tu adaptador aún no es compatible", "Your adapter is not supported yet", "Seu adaptador ainda não é compatível") \
+    X(S_WIZ_FAIL_REJECT_FMT, "Detectamos un adaptador que Blue360 todavía\nno reconoce (%04X:%04X).", "We found an adapter Blue360 does not\nrecognize yet (%04X:%04X).", "Detectamos um adaptador que o Blue360 ainda\nnão reconhece (%04X:%04X).") \
+    X(S_WIZ_FAIL_START_FMT,  "Blue360 reconoció el adaptador (%04X:%04X),\npero no logró ponerlo en marcha.", "Blue360 recognized the adapter (%04X:%04X)\nbut could not start it.", "O Blue360 reconheceu o adaptador (%04X:%04X),\nmas não conseguiu iniciá-lo.") \
+    X(S_WIZ_FAIL_ASK,     "Si nos envías un reporte, intentaremos hacerlo\ncompatible en una próxima versión.", "If you send us a report, we will try to\nsupport it in a future version.", "Se você nos enviar um relatório, tentaremos\ntorná-lo compatível numa próxima versão.") \
+    X(S_T_LOG_SAVING,     "Guardando registro en USB", "Saving log to USB", "Salvando registro no pendrive") \
     X(S_T_LOG_OK,        "Registro copiado a la memoria USB", "Log copied to the USB drive", "Registro copiado para o pendrive") \
     X(S_UPD_TITLE_FMT,    "Hay una nueva versión: Blue360 v%s", "A new version is available: Blue360 v%s", "Nova versão disponível: Blue360 v%s") \
     X(S_UPD_UPDATE,       "Actualizar", "Update", "Atualizar") \

@@ -2592,6 +2592,25 @@ BOOL Bt360Ipc_GetStatus(BT360_IPC_STATUS* outStatus) {
     return TRUE;
 }
 
+BOOL Bt360Ipc_GetUsbDiag(BT360_IPC_USB_DIAG* outDiag) {
+    USHORT sv = 0, sp = 0;
+    DWORD  st = 0, mt = 0;
+    if (outDiag == NULL) {
+        return FALSE;
+    }
+    memset(outDiag, 0, sizeof(*outDiag));
+    outDiag->structSize = (uint32_t)sizeof(BT360_IPC_USB_DIAG);
+    outDiag->nowTick    = GetTickCount();
+    BtUsb_GetDiagInfo(&sv, &sp, outDiag->skipClass, &st, &mt);
+    outDiag->skipVid   = sv;
+    outDiag->skipPid   = sp;
+    outDiag->skipTick  = st;
+    outDiag->matchTick = mt;
+    /* only meaningful once the controller answered Read_Local_Version */
+    outDiag->hciManufacturer = g_btstackWorking ? hci_get_manufacturer() : 0xFFFFu;
+    return TRUE;
+}
+
 BOOL Bt360Ipc_StartScan(DWORD durationSec) {
     return enqueue_ipc_cmd(IPC_CMD_START_SCAN, durationSec, NULL, 0);
 }

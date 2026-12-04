@@ -142,6 +142,19 @@ typedef struct _BT360_IPC_AUDIO_STATUS {
     uint32_t mecCallbacks;     /* Kernel MEC frames captured */
     char     deviceName[BT360_IPC_NAME_LEN];
 } BT360_IPC_AUDIO_STATUS;
+
+/* Adapter diagnosis for the Manager's welcome wizard (ordinal 25, added in v3.2.5: older plugins lack it) */
+typedef struct _BT360_IPC_USB_DIAG {
+    uint32_t structSize;       /* sizeof(BT360_IPC_USB_DIAG) as filled by the plugin */
+    uint32_t nowTick;          /* plugin GetTickCount() when filled, to age the ticks below */
+    uint32_t matchTick;        /* last time a Bluetooth adapter was accepted, 0 = never */
+    uint32_t skipTick;         /* last time an adapter-like device was rejected, 0 = never */
+    uint16_t skipVid;
+    uint16_t skipPid;
+    uint8_t  skipClass[4];     /* device class, interface class/subclass/protocol */
+    uint16_t hciManufacturer;  /* Bluetooth SIG company id from Read_Local_Version, 0xFFFF unknown */
+    uint16_t reserved;
+} BT360_IPC_USB_DIAG;
 #pragma pack(pop)
 
 /* Exported ordinal numbers (match src/bt360.def) */
@@ -169,6 +182,7 @@ typedef struct _BT360_IPC_AUDIO_STATUS {
 #define BT360_ORD_SET_MUTE            22u
 #define BT360_ORD_SET_AUDIO_CAPTURE   23u
 #define BT360_ORD_PLAY_TEST_TONE      24u
+#define BT360_ORD_GET_USB_DIAG        25u
 
 #ifdef __cplusplus
 extern "C" {
@@ -200,6 +214,7 @@ BOOL  Bt360Ipc_DisconnectAudio(VOID);
 BOOL  Bt360Ipc_SetMute(BOOL mute);
 BOOL  Bt360Ipc_SetAudioCapture(BOOL enable);
 BOOL  Bt360Ipc_PlayTestTone(VOID);
+BOOL  Bt360Ipc_GetUsbDiag(BT360_IPC_USB_DIAG* outDiag);
 
 #ifdef __cplusplus
 }
