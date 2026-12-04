@@ -1,0 +1,8 @@
+name = "blue360-reports"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "blue360-reports"
+database_id = "452afe8f-de29-4d86-b16f-637debe7c96e"
