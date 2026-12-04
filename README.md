@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/blue360_banner.jpg" alt="Blue360 — Controles y audífonos Bluetooth para Xbox 360" width="840" />
+  <img src="assets/aurora/background.png" alt="Blue360 — Controles y audífonos Bluetooth para Xbox 360" width="840" />
 </p>
 
 <p align="center">
