@@ -21,6 +21,8 @@ typedef enum _BT_LSTR {
     BL_VOLUME,                 /* "%s" bar, percent */
     BL_MUTED,
     BL_AUDIO_DEFAULT_NAME,
+    BL_BLE_LIMIT,              /* "%s": the pad that could not connect */
+    BL_USB_BLOCKED,
     BL_COUNT
 } BT_LSTR;
 

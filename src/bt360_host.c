@@ -574,6 +574,19 @@ static BT_ACTIVE_PAD* find_pad_by_cid(uint16_t cid, BOOL isBle) {
     return NULL;
 }
 
+/* CSR8510 holds one LE link: LE Create Connection answers 0x09 (Connection Limit Exceeded) while one is up.
+ * Then stop retrying other BLE pads until that link drops, and tell the user once per pad. */
+static BOOL    g_bleLimitHit = FALSE;
+static uint8_t g_bleLimitToldAddr[6];
+
+static ULONG ble_links_up(VOID) {
+    ULONG i, n = 0;
+    for (i = 0; i < BT360_MAX_VIRTUAL_PADS; i++) {
+        if (g_activePads[i].inUse && g_activePads[i].isBle && g_activePads[i].conHandle != HCI_CON_HANDLE_INVALID) n++;
+    }
+    return n;
+}
+
 static BT_ACTIVE_PAD* find_pad_by_addr(const uint8_t addr[6]) {
     ULONG i;
     for (i = 0; i < BT360_MAX_VIRTUAL_PADS; i++) {
@@ -1408,6 +1421,28 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t* p
     event = hci_event_packet_get_type(packet);
 
     switch (event) {
+        case HCI_EVENT_COMMAND_STATUS:
+            if (hci_event_command_status_get_command_opcode(packet) == 0x200Du &&
+                hci_event_command_status_get_status(packet) == ERROR_CODE_CONNECTION_LIMIT_EXCEEDED) {
+                ULONG k;
+                BtLog_Printf("BLE: el adaptador no admite otro enlace LE (0x09) -> sin reintentos mientras haya %lu conectado",
+                             (unsigned long)ble_links_up());
+                g_bleLimitHit   = TRUE;
+                g_bleConnecting = FALSE;
+                for (k = 0; k < BT360_MAX_VIRTUAL_PADS; k++) {
+                    BT_ACTIVE_PAD* pp = &g_activePads[k];
+                    if (pp->inUse && pp->isBle && pp->conHandle == HCI_CON_HANDLE_INVALID && pp->xinputSlot < 0) {
+                        if (memcmp(g_bleLimitToldAddr, pp->bdAddr, 6) != 0) {
+                            memcpy(g_bleLimitToldAddr, pp->bdAddr, 6);
+                            BtLang_Notify(BL_BLE_LIMIT, pp->name[0] ? pp->name : "BLE");
+                        }
+                        free_active_pad(pp);
+                    }
+                }
+                g_bleBgScanNextTick = GetTickCount() + 2500u;
+            }
+            break;
+
         case HCI_EVENT_COMMAND_COMPLETE: {
             /*
              * CSR8510 can be left scanning while BTstack believes the scan is off. Then LE Set Scan
@@ -1585,7 +1620,11 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel, uint8_t* p
 
             /* Background passive BLE auto-reconnect: connect immediately when a paired Xbox/BLE pad powers on! */
             if (!g_scanning) {
-                if (g_bleBgScanActive && !g_bleConnecting) {
+                if (g_bleLimitHit && ble_links_up() == 0u) {
+                    g_bleLimitHit = FALSE; /* the LE link freed up: other BLE pads may connect again */
+                    memset(g_bleLimitToldAddr, 0, 6);
+                }
+                if (g_bleBgScanActive && !g_bleConnecting && !(g_bleLimitHit && ble_links_up() > 0u)) {
                     const BT_PAIRED_ENTRY* pe = paired_db_find(addr);
                     if (pe != NULL &&
                         pe->deviceClass == BT360_DEV_CLASS_GAMEPAD &&

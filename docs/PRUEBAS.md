@@ -27,7 +27,7 @@ falta, saco una captura (`.\tools\xbdm.ps1 shot`). Cada prueba queda ✅ pasó, 
 |---|---|---|---|---|
 | 2.1 | Emparejar mando Xbox One | Modo emparejar en el Manager + botón de sync del mando | Conecta, nombre, jugador asignado, LED/aro | ✅ ya emparejado: reconectó solo por BLE en ~2 s, cifrado OK, Jugador 2, reportes OK (falta probar emparejar desde cero) |
 | 2.2 | Emparejar mando genérico BT | Igual, con su combinación de emparejado | Conecta; el descriptor HID se entiende | ⚠️ "kLPB5000Qi" (BLE): conecta y los botones responden tras el arreglo (antes todo mando BLE se trataba como Xbox; ahora BLE con nombre desconocido usa el parser genérico por descriptor). Pero mantener un botón/stick cuenta como una sola pulsación; arreglo subido (ignorar reportes sin campos de mando) + log de IDs de reporte, falta probar |
-| 2.3 | Mando genérico USB | Conectarlo a un puerto USB | Lo toma como jugador; no rompe el dongle | ✅ Sin mandos BT antes: "Generic HID (0583:A000)" por cable, Jugador 1, reportes OK (con guards 24/24). ✅ Desconectarlo ligado ya no congela (clase 6, H1+H2). Falta repetir: mando BT conectado + enchufar/desenchufar USB |
+| 2.3 | Mando genérico USB | Conectarlo a un puerto USB | Lo toma como jugador; no rompe el dongle | ✅ Sin mandos BT antes: "Generic HID (0583:A000)" por cable, Jugador 1, reportes OK (con guards 24/24). ✅ Desconectarlo ligado ya no congela (clase 6). ⚠️ Enchufarlo con un mando BT ligado: ya no congela, pero no se toma y avisa (H2) |
 | 2.4 | Convivir con el mando original | Original encendido + los demás | Los puertos no chocan (J1..J4 coherentes) | |
 | 2.5 | Botones y ejes completos | Probador de control, cada mando | Todos los botones, gatillos analógicos, sticks, cruceta | |
 | 2.6 | Botón Guía | Pulsar Guía en cada mando BT | Abre la Guía de Xbox | |
@@ -103,7 +103,20 @@ Arreglo: contexto virtual en clase 6 (0x60000005..), que el kernel rechaza sin i
 - Desconectar el mando USB con el slot ligado: sigue viva (antes congelaba siempre).
 - Sacar el dongle con el slot en Silent-Park: sigue viva; al reconectarlo, el Bluetooth volvió y el mando BT conectó.
 - Ese arranque el dongle no respondió a HCI Reset (reenvíos sin fin) hasta sacarlo y meterlo: queda colgado tras los congelamientos previos; sin relación con el contexto.
-Clase 6 queda fija en el código (`BT_VIRTUAL_CTX_BASE`). Los guards XInputd se mantienen: XAM sigue llamando 485/487/488/492 con nuestro contexto y así recibe éxito y capacidades válidas.
+Clase 6 queda fija en el código (`BT_VIRTUAL_CTX_BASE`).
+
+### H2 - Congela al enchufar un mando USB con un mando BT ligado (protegido, causa abierta)
+Bisección con interruptores (bt360_20261204_155806 / 160622 y siguientes), siempre con el Xbox One ligado (ctx 0x60000005):
+- El plugin no reclama el mando USB (MatchDevice FALSE): sigue viva.
+- Lo reclama pero no lo liga a XAM: congela.
+- Lo reclama y lo rechaza en AddDevice sin tocarlo: congela.
+- Reclamar el dongle con un slot ligado (H1 A/B): no congela. Es propio de reclamar un dispositivo HID (clase 03).
+Causa dentro del kernel (USBD ofrece el dispositivo en 0x800D9730 y llama AddDevice en 0x800D6FA8), sin aislar.
+Protección: con algún slot ligado en XAM, MatchDevice no reclama mandos USB HID y avisa "Control USB no disponible: conéctalo antes que los Bluetooth". Probado: sigue viva y el aviso sale una vez (bt360_20261204_162234.log).
+Límite: los slots quedan ligados (Silent-Park), así que tras conectar un mando BT el USB no se toma hasta reiniciar.
+
+### Límite del CSR8510: 1 enlace BLE
+LE Create Connection responde 0x09 (Connection Limit Exceeded) con un mando BLE conectado. Ahora el plugin deja de reintentar y avisa una vez; reintenta cuando se libera el enlace. Probado con Xbox One + kLPB5000Qi. Los guards XInputd se mantienen: XAM sigue llamando 485/487/488/492 con nuestro contexto y así recibe éxito y capacidades válidas.
 
 ### H1 - Consola fuera de la red tras sacar/meter el dongle (1.4)
 Con el Manager abierto, sacar el dongle 5 s y volver a meterlo: la consola deja de responder a ping, XBDM y FTP. Se congeló (confirmado en la tele). El log en disco no alcanzó a guardar nada del momento.

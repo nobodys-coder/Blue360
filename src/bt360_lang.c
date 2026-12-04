@@ -29,7 +29,13 @@ static const char* const g_langStr[BL_COUNT][3] = {
     { "DualShock 3 vinculado. Listo por cable y Bluetooth",   "DualShock 3 paired. Ready wired and wireless",  "DualShock 3 pareado. Pronto com fio e sem fio" },
     { "Volumen [%s] %lu%%",                              "Volume [%s] %lu%%",                             "Volume [%s] %lu%%" },
     { "Audio silenciado",                               "Audio muted",                                   "\xC1" "udio mudo" },
-    { "Aud\xED" "fonos Bluetooth",                       "Bluetooth headphones",                          "Fones Bluetooth" }
+    { "Aud\xED" "fonos Bluetooth",                       "Bluetooth headphones",                          "Fones Bluetooth" },
+    { "Tu adaptador solo admite 1 control BLE. Desconecta el otro para usar %s",
+      "Your adapter supports only 1 BLE controller. Disconnect the other one to use %s",
+      "Seu adaptador s\xF3 aceita 1 controle BLE. Desconecte o outro para usar %s" },
+    { "Control USB no disponible: con\xE9" "ctalo antes que los Bluetooth (o reinicia la consola)",
+      "USB controller unavailable: plug it in before the Bluetooth ones (or restart the console)",
+      "Controle USB indispon\xED" "vel: conecte-o antes dos Bluetooth (ou reinicie o console)" }
 };
 
 static uint8_t g_langCached  = BT_LANG_ES;
