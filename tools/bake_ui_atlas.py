@@ -380,7 +380,7 @@ def build_icons():
 
     # 27: QR code to the project page (About screen). 255 = dark module; drawn on a white square at runtime.
     import segno
-    qr = segno.make("https://github.com/sebastian09781/bt360", error="m", boost_error=False)
+    qr = segno.make("https://github.com/sebastian09781/Blue360", error="m", boost_error=False)
     mod = 4
     qn = qr.symbol_size(scale=1, border=4)[0]
     qimg = Image.new("L", (qn * mod, qn * mod), 0)
