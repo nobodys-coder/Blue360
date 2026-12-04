@@ -23,6 +23,8 @@ static VOID BtWorkerThread(PVOID Param) {
     LARGE_INTEGER_K waitFallback;
     DWORD           lastLogFlushTick = 0;
     BOOL            wasStreaming     = FALSE;
+    BOOL            guardsArmed      = FALSE;
+    DWORD           startTick        = GetTickCount();
     (void)Param;
 
     /* Auto-reset SynchronizationEvent (Type = 1) -> sub-0.2 ms event-driven wakeup from USB/MEC/IPC! */
@@ -34,7 +36,10 @@ static VOID BtWorkerThread(PVOID Param) {
     waitFallback.QuadPart = -100000LL;
 
     BtLog_Init();
+    /* Dev switch: create Hdd1:\bt360_live.flag to mirror the log live over XBDM (tools/xbdm_listen.py) */
+    BtLog_SetLiveMirror(BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_live.flag"));
     BtLog_Printf("============================================================");
+    BtLog_Printf("LIVE MIRROR (XBDM): %s", BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_live.flag") ? "activo" : "apagado");
     BtLog_Printf("BT360 System Plugin v%s iniciado", BT360_VERSION_STR);
     if (XboxKrnlVersion != NULL) {
         BtLog_Printf("Kernel Xbox 360: %u.%u.%u.%u",
@@ -67,6 +72,11 @@ static VOID BtWorkerThread(PVOID Param) {
         BtUsb_PollPassive();
         BtPort_RunLoopTick();
         BtHost_TickPassive();
+        BtUsb_LogStuckTransfers();
+        if (!guardsArmed && (now - startTick) >= 60000u) {
+            guardsArmed = TRUE;
+            BtXInput_InstallGuards();
+        }
 
         /*
          * NEVER flush bt360.log to SATA HDD while actively streaming A2DP audio (avoids 300ms stalls!).

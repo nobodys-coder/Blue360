@@ -1246,9 +1246,10 @@ static void hids_host_event_handler(uint8_t packet_type, uint16_t channel, uint8
             }
 
             if (pad != NULL) {
-                /* DualShock 4 never uses BLE HOGP; auto-upgrade misclassified paired Xbox BLE pads */
-                if (pad->isBle && (pad->padType == BT_PAD_DS4 || pad->padType == BT_PAD_GENERIC_HID || pad->padType == BT_PAD_UNKNOWN)) {
-                    pad->padType = BT_PAD_XBOX_BLE;
+                /* BLE HOGP: re-derive the type from the name (DS4 never uses HOGP; old builds stored every
+                 * BLE pad as Xbox, which broke generic BLE pads like "kLPB5000Qi") */
+                if (pad->isBle) {
+                    pad->padType = BtHid_DetectPadType(pad->name, 0u, 0u, TRUE);
                 }
                 g_resumeScanOnFail = FALSE;
                 pad->xinputSlot = BtXInput_AttachSlot(&pad->userIndex);
@@ -1306,6 +1307,17 @@ static void hids_host_event_handler(uint8_t packet_type, uint16_t channel, uint8
                                  (unsigned)(reportLen > 7 ? report[7] : 0),
                                  (unsigned)(reportLen > 8 ? report[8] : 0),
                                  (unsigned)(reportLen > 9 ? report[9] : 0));
+                }
+                {
+                    /* Diagnostics: log report-ID changes (capped) to see whether a pad mixes report kinds */
+                    static uint8_t lastId = 0xFFu;
+                    static int     idLogs = 0;
+                    if (report[0] != lastId && idLogs < 20) {
+                        idLogs++;
+                        BtLog_Printf("HIDS BLE: reporte id=0x%02X len=%u (%s)", (unsigned)report[0],
+                                     (unsigned)reportLen, BtHid_PadTypeName(pad->padType));
+                    }
+                    lastId = report[0];
                 }
 
                 if (BtHid_ParseReport(pad->padType, report, reportLen, desc, descLen, &gp, &guide)) {
@@ -2040,6 +2052,8 @@ static VOID pump_ipc_commands(VOID) {
                             g_bleConnecting = FALSE;
                         }
                         g_bleBgScanNextTick = GetTickCount() + 30000u; /* Respect manual disconnect / Guide-hold power-off: pad keeps advertising ~20s */
+                        BtLog_Printf("H1: desconexion por consola (cid=%u bat=%u slot=%d)", (unsigned)pad->hidCid,
+                                     (unsigned)pad->batteryCid, pad->xinputSlot);
                     } else if (pad->hidCid) {
                         hid_host_disconnect(pad->hidCid);
                     }
@@ -2201,18 +2215,36 @@ VOID BtHost_TickPassive(VOID) {
         start_btstack_once();
     } else if (!dongleReady && g_btstackPoweredOn) {
         ULONG i;
+        /* H1 (freeze on dongle removal): flush after every step so the disk log shows where it hangs */
         BtLog_Printf("BT360: Dongle retirado -> apagando BTstack y liberando mandos virtuales.");
+        BtLog_FlushToDisk();
         host_stop_scan_internal();
+        BtLog_Printf("H1: scan detenido");
+        BtLog_FlushToDisk();
         BtAudio_Disconnect();
+        BtLog_Printf("H1: audio cerrado");
+        BtLog_FlushToDisk();
         for (i = 0; i < BT360_MAX_VIRTUAL_PADS; i++) {
+            if (g_activePads[i].inUse) {
+                BtLog_Printf("H1: liberando pad %lu (ble=%d slot=%d bat=%u)", (unsigned long)i,
+                             (int)g_activePads[i].isBle, g_activePads[i].xinputSlot,
+                             (unsigned)g_activePads[i].batteryCid);
+                BtLog_FlushToDisk();
+            }
             free_active_pad(&g_activePads[i]);
         }
         g_btstackPoweredOn = FALSE;
         g_btstackWorking   = FALSE;
         g_bleBgScanActive  = FALSE;
         g_bleConnecting    = FALSE;
+        BtLog_Printf("H1: HCI_POWER_OFF...");
+        BtLog_FlushToDisk();
         hci_power_control(HCI_POWER_OFF);
+        BtLog_Printf("H1: HCI_POWER_OFF ok, notificando");
+        BtLog_FlushToDisk();
         BtLang_Notify(BL_ADAPTER_REMOVED);
+        BtLog_Printf("H1: teardown completo");
+        BtLog_FlushToDisk();
     }
 
     /* Check DualShock 3 / DualShock 4 USB Bluetooth pairing completions */

@@ -1173,6 +1173,34 @@ BOOL BtUsb_IsDongleReady(VOID) {
     return g_usb.ready;
 }
 
+/* H1 diagnostics: once a second, flag an EP0 or bulk OUT transfer that stayed busy with no completion
+ * (a stuck transfer would make the remove-time endpoint close hang). Logs only on change. Worker only. */
+VOID BtUsb_LogStuckTransfers(VOID) {
+    static DWORD lastTick = 0;
+    static ULONG lastCtrlSeq = 0, lastOutSeq = 0;
+    static BOOL  lastCtrlStuck = FALSE, lastOutStuck = FALSE;
+    DWORD now = GetTickCount();
+    BOOL  ctrlStuck, outStuck;
+
+    if (!g_usb.ready || (now - lastTick) < 1000u) {
+        return;
+    }
+    lastTick  = now;
+    ctrlStuck = g_usb.ctrlBusy && g_ctrlDoneSeq == lastCtrlSeq;
+    outStuck  = g_usb.bulkOutBusy && g_bulkOutDoneSeq == lastOutSeq;
+    lastCtrlSeq = g_ctrlDoneSeq;
+    lastOutSeq  = g_bulkOutDoneSeq;
+    if (ctrlStuck != lastCtrlStuck || outStuck != lastOutStuck) {
+        lastCtrlStuck = ctrlStuck;
+        lastOutStuck  = outStuck;
+        BtLog_Printf("H1 USB: EP0 atascado=%d BULK OUT atascado=%d (cmdQ=%lu aclQ=%lu mediaQ=%lu)",
+                     (int)ctrlStuck, (int)outStuck,
+                     (unsigned long)((g_cmdTxHead - g_cmdTxTail + BT_TX_QUEUE_CAP) % BT_TX_QUEUE_CAP),
+                     (unsigned long)((g_aclTxHead - g_aclTxTail + BT_TX_QUEUE_CAP) % BT_TX_QUEUE_CAP),
+                     (unsigned long)((g_aclMediaTxHead - g_aclMediaTxTail + BT_TX_QUEUE_CAP) % BT_TX_QUEUE_CAP));
+    }
+}
+
 ULONG BtUsb_GetAttachGeneration(VOID) {
     return g_usb.attachGen;
 }

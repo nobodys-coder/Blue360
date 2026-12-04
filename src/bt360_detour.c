@@ -17,14 +17,17 @@
 #define BT_NOP16() BT_NOP4(); BT_NOP4(); BT_NOP4(); BT_NOP4()
 #define BT_NOP64() BT_NOP16(); BT_NOP16(); BT_NOP16(); BT_NOP16()
 
-#define BT_TRAMPOLINE_WORDS  256u
+#define BT_NOP256() BT_NOP64(); BT_NOP64(); BT_NOP64(); BT_NOP64()
+
+#define BT_TRAMPOLINE_WORDS  1280u /* 3 XInput hooks + up to ~25 XInputd guards (40 words reserved each) */
 
 /* Genuine executable .text code pool for detour trampolines (zero section-attribute warnings) */
 __declspec(noinline) static void bt_trampoline_pool(void) {
-    BT_NOP64();
-    BT_NOP64();
-    BT_NOP64();
-    BT_NOP64();
+    BT_NOP256();
+    BT_NOP256();
+    BT_NOP256();
+    BT_NOP256();
+    BT_NOP256();
 }
 
 static uint32_t g_trampolineUsed = 0;

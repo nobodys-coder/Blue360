@@ -117,7 +117,9 @@ BT360_PAD_TYPE BtHid_DetectPadType(const char* name, uint16_t vid, uint16_t pid,
         if (str_contains_ci(name, "PLAYSTATION(R)3"))       return BT_PAD_DS3;
     }
 
-    if (isBle) {
+    /* Unnamed BLE pad: keep the old Xbox assumption. A named non-Xbox BLE pad (e.g. "kLPB5000Qi")
+     * has its own report layout, so it goes through the descriptor-driven generic parser. */
+    if (isBle && (name == NULL || name[0] == '\0')) {
         return BT_PAD_XBOX_BLE;
     }
     return BT_PAD_GENERIC_HID;
@@ -457,7 +459,12 @@ static BOOL parse_generic_hid(const uint8_t* r, uint16_t len, const uint8_t* des
     btstack_hid_parser_init(&parser, desc, descLen, HID_REPORT_TYPE_INPUT, r, len);
     while (maxFields-- > 0 && btstack_hid_parser_has_more(&parser)) {
         btstack_hid_parser_get_field(&parser, &usagePage, &usage, &value);
-        parsedAny = TRUE;
+        /* Only gamepad fields count: a keyboard/consumer report (other report ID) parses to an all-zero
+         * pad and would wipe a held button or stick. */
+        if ((usagePage == 0x01u && ((usage >= 0x30u && usage <= 0x35u) || usage == 0x39u)) ||
+            usagePage == 0x02u || usagePage == 0x09u) {
+            parsedAny = TRUE;
+        }
 
         if (usagePage == 0x01u) { /* Generic Desktop */
             int32_t logMin = parser.usage_iterator.global_logical_minimum;

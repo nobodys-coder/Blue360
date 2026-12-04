@@ -694,8 +694,13 @@ static VOID OnCloseComplete(PUSB_TRB Trb, NTSTATUS Status) {
 }
 
 /* --- Public API --- */
+/* H2 diagnostic: Hdd1:\bt360_nohid.flag -> never claim USB HID pads (is the plug freeze ours or the kernel's?) */
+static BOOL g_hidDisabled = FALSE;
+
 VOID BtUsbHid_Init(VOID) {
     int i;
+    g_hidDisabled = BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_nohid.flag");
+    if (g_hidDisabled) BtLog_Printf("USB HID: DESACTIVADO por bt360_nohid.flag (diagnostico H2)");
     memset(g_slots, 0, sizeof(g_slots));
     for (i = 0; i < (int)USB_HID_MAX_SLOTS; i++) {
         g_slots[i].xinputSlot = -1;
@@ -734,6 +739,9 @@ BOOL BtUsbHid_MatchDevice(USHORT vid, USHORT pid, BYTE devClass, BYTE ifClass, B
      * - 8BitDo (2DC8) in XInput PIDs (e.g. 3106, 6012) -> let WgcAddDevice handle XInput natively;
      *   only claim 8BitDo when Interface 0 is pure HID (03/00/00) in D-Input mode!
      */
+    if (g_hidDisabled) {
+        return FALSE;
+    }
     if (ifClass == 0xFFu && ifSub == 0x5Du) {
         return FALSE;
     }

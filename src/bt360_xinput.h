@@ -13,6 +13,7 @@ extern "C" {
 
 /* Initialize XAM/XInputd virtual controller hooks & XNotify (call at PASSIVE_LEVEL) */
 BOOL BtXInput_Init(VOID);
+VOID BtXInput_InstallGuards(VOID); /* H1/H2: protect XInputd exports from the virtual context (worker, 60 s after boot) */
 
 /* Allocate/release a virtual XInput controller bound cleanly to a free XAM user slot (0..3) */
 int  BtXInput_AttachSlot(uint8_t* outUserIndex);

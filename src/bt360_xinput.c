@@ -16,7 +16,11 @@
  * - XamUserBindDeviceCallback: retail 17559 0x816D9060 / devkit 17489 0x817A34B8 (verified by signature!)
  */
 
-#define BT_VIRTUAL_CTX_BASE    0x10000005u
+/* xboxkrnl decodes a device context as (class << 28) | index (classes 1/2/3/5 are real devices; class 1 =
+ * the console's own wireless pads, index < 4). The old 0x10000005 posed as wireless pad #5 and froze the
+ * console on any USB removal (H1/H2). Class 6 is rejected outright by every XInputd dispatcher (0xC0000001)
+ * and XAM binds it fine (verified on retail 17559). */
+#define BT_VIRTUAL_CTX_BASE    0x60000005u
 #define BT_VIRTUAL_UID_BASE    0xA7553952u
 
 #define XNOTIFY_TYPE_PREFERRED_REVIEW 14u /* Standard XNotify toast — requires ZERO XAM patch! */
@@ -156,9 +160,8 @@ static NTSTATUS Hook_XInputdReadState(DWORD dwDeviceContext, PDWORD pdwPacketNum
     FN_XINPUTD_READ_STATE orig = (FN_XINPUTD_READ_STATE)(uintptr_t)g_detourReadState.trampoline;
 
     /*
-     * CRITICAL: NEVER pass a synthetic virtual context (BT_VIRTUAL_CTX_BASE..+3) to real
-     * xboxkrnl!XInputdReadState even after disconnect — xboxkrnl dereferences dwDeviceContext
-     * as a kernel USB device handle and freezes immediately if given 0x10000008!
+     * Virtual contexts (BT_VIRTUAL_CTX_BASE..+3) are served here; the kernel only knows real device
+     * classes and would fail them (class 6 -> 0xC0000001).
      */
     if (dwDeviceContext >= BT_VIRTUAL_CTX_BASE &&
         dwDeviceContext <  BT_VIRTUAL_CTX_BASE + BT360_MAX_VIRTUAL_PADS) {
@@ -378,6 +381,106 @@ static VOID apply_usbd_sec_patch(HANDLE hKrnl) {
     }
 }
 
+/*
+ * XInputd guard: XAM passes our virtual context to other XInputd exports too (caps, state, notify...).
+ * The kernel would fail them for class 6; every guarded export instead returns 0 (and virtual caps for
+ * ord 485) so XAM treats the pad as healthy, and logs the first hit per export.
+ * All args are integer registers (r3..r10), so forwarding 8 of them is transparent on PPC.
+ */
+typedef DWORD (*FN_XINPUTD_ANY)(DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
+
+static const WORD g_guardOrd[] = {
+    485u, 487u, 488u, 489u, 492u, 493u, 494u, 609u, 631u, 639u, 642u, 643u, 644u, 645u, 646u,
+    647u, 648u, 649u, 685u, 688u, 712u, 713u, 736u, 790u
+};
+#define BT_GUARD_COUNT (sizeof(g_guardOrd) / sizeof(g_guardOrd[0]))
+static BT_DETOUR      g_guardDetour[BT_GUARD_COUNT];
+static volatile ULONG g_guardHitMask = 0;
+
+static DWORD guard_call(ULONG idx, DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, DWORD f, DWORD g, DWORD h) {
+    if (a >= BT_VIRTUAL_CTX_BASE && a < BT_VIRTUAL_CTX_BASE + BT360_MAX_VIRTUAL_PADS) {
+        if ((g_guardHitMask & (1u << idx)) == 0u) {
+            g_guardHitMask |= (1u << idx);
+            BtLog_Printf("H1 GUARD: XInputd ord %u recibio contexto virtual 0x%08lX -> bloqueado",
+                         (unsigned)g_guardOrd[idx], (unsigned long)a);
+        }
+        /* ord 485 XInputdGetCapabilities(ctx, pCaps): the caller reads the caps back, so hand it the same
+         * virtual-gamepad caps the XAM GetCapabilitiesEx hook reports (returning garbage still froze) */
+        if (g_guardOrd[idx] == 485u && b != 0u) {
+            XINPUT_CAPABILITIES_EX_K caps;
+            fill_virtual_caps(&caps);
+            /* only the XINPUT_CAPABILITIES-sized prefix: the kernel struct may lack the EX tail */
+            memcpy((void*)(uintptr_t)b, &caps, (size_t)((const BYTE*)&caps.unk1 - (const BYTE*)&caps));
+        }
+        return 0u;
+    }
+    return ((FN_XINPUTD_ANY)(uintptr_t)g_guardDetour[idx].trampoline)(a, b, c, d, e, f, g, h);
+}
+
+#define BT_GUARD_FN(i) \
+    static DWORD Guard_##i(DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, DWORD f, DWORD g, DWORD h) { \
+        return guard_call(i##u, a, b, c, d, e, f, g, h); \
+    }
+BT_GUARD_FN(0)  BT_GUARD_FN(1)  BT_GUARD_FN(2)  BT_GUARD_FN(3)  BT_GUARD_FN(4)  BT_GUARD_FN(5)
+BT_GUARD_FN(6)  BT_GUARD_FN(7)  BT_GUARD_FN(8)  BT_GUARD_FN(9)  BT_GUARD_FN(10) BT_GUARD_FN(11)
+BT_GUARD_FN(12) BT_GUARD_FN(13) BT_GUARD_FN(14) BT_GUARD_FN(15) BT_GUARD_FN(16) BT_GUARD_FN(17)
+BT_GUARD_FN(18) BT_GUARD_FN(19) BT_GUARD_FN(20) BT_GUARD_FN(21) BT_GUARD_FN(22) BT_GUARD_FN(23)
+
+static FN_XINPUTD_ANY const g_guardFn[BT_GUARD_COUNT] = {
+    Guard_0,  Guard_1,  Guard_2,  Guard_3,  Guard_4,  Guard_5,  Guard_6,  Guard_7,
+    Guard_8,  Guard_9,  Guard_10, Guard_11, Guard_12, Guard_13, Guard_14, Guard_15,
+    Guard_16, Guard_17, Guard_18, Guard_19, Guard_20, Guard_21, Guard_22, Guard_23
+};
+
+/* Called by the worker 60 s after boot (not at init): if a guard ever broke a kernel export, the console
+ * would still reach Aurora and its FTP in time to replace the plugin. */
+VOID BtXInput_InstallGuards(VOID) {
+    HANDLE hKrnl = NULL;
+    ULONG  i, k, ok = 0;
+    if (!g_xinputReady || !NT_SUCCESS(XexGetModuleHandle("xboxkrnl.exe", &hKrnl)) || hKrnl == NULL) {
+        return;
+    }
+    if (BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_noguard.txt")) {
+        BtLog_Printf("H1 GUARD: omitido por Hdd1:\\bt360_noguard.txt");
+        return;
+    }
+    for (i = 0; i < BT_GUARD_COUNT; i++) {
+        PVOID          p = NULL;
+        const uint32_t* w;
+        BOOL           tooShort = FALSE;
+        if (!NT_SUCCESS(XexGetProcedureAddress(hKrnl, g_guardOrd[i], &p)) || p == NULL) {
+            continue;
+        }
+        w = (const uint32_t*)p;
+        /* Stub that is just "b impl" (r3 untouched): guard the implementation instead */
+        if ((w[0] & 0xFC000003u) == 0x48000000u) {
+            int32_t disp = (int32_t)(w[0] & 0x03FFFFFCu);
+            if (disp & 0x02000000) {
+                disp |= (int32_t)0xFC000000u;
+            }
+            p = (PVOID)(uintptr_t)((int32_t)(uintptr_t)p + disp);
+            w = (const uint32_t*)p;
+            BtLog_Printf("H1 GUARD: ord %u es un salto -> protegiendo destino %p", (unsigned)g_guardOrd[i], p);
+        }
+        /* The 16-byte patch must stay inside the function: skip stubs that return or jump away early */
+        for (k = 0; k < 3u; k++) {
+            if (w[k] == 0x4E800020u || w[k] == 0x4E800420u || (w[k] & 0xFC000001u) == 0x48000000u) {
+                tooShort = TRUE;
+            }
+        }
+        if (tooShort) {
+            BtLog_Printf("H1 GUARD: ord %u omitido (corta: %08lX %08lX %08lX %08lX)", (unsigned)g_guardOrd[i],
+                         (unsigned long)w[0], (unsigned long)w[1], (unsigned long)w[2], (unsigned long)w[3]);
+            continue;
+        }
+        if (BtDetour_Install(&g_guardDetour[i], p, (void*)(uintptr_t)g_guardFn[i])) {
+            ok++;
+        }
+    }
+    BtLog_Printf("H1 GUARD: %lu/%lu funciones XInputd protegidas contra el contexto virtual.",
+                 (unsigned long)ok, (unsigned long)BT_GUARD_COUNT);
+}
+
 /* --- Public API --- */
 BOOL BtXInput_Init(VOID) {
     HANDLE hKrnl = NULL;
@@ -388,6 +491,7 @@ BOOL BtXInput_Init(VOID) {
 
     memset(g_pads, 0, sizeof(g_pads));
     g_padLock = 0;
+    BtLog_Printf("XINPUT: contexto virtual base=0x%08lX", (unsigned long)BT_VIRTUAL_CTX_BASE);
 
     if (!NT_SUCCESS(XexGetModuleHandle("xboxkrnl.exe", &hKrnl)) || hKrnl == NULL) {
         BtLog_Printf("XINPUT ERR: No se pudo obtener handle de xboxkrnl.exe");

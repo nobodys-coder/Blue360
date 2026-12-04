@@ -14,6 +14,11 @@ static volatile ULONG g_ringHead = 0; /* next write position */
 static volatile ULONG g_ringTail = 0; /* next read position  */
 static ULONG          g_ringSpinLock = 0;
 static volatile ULONG g_droppedBytes = 0;
+static volatile BOOL  g_liveMirror   = FALSE;
+
+VOID BtLog_SetLiveMirror(BOOL on) {
+    g_liveMirror = on;
+}
 
 /* Static scratch buffers protected by g_ringSpinLock (keeps DPC stack usage tiny!) */
 static char           g_fmtBody[BT_LOG_LINE_MAX];
@@ -64,6 +69,9 @@ VOID BtLog_Printf(const char* fmt, ...) {
                            (unsigned long)ticks, g_fmtBody);
     if (totalLen < 0 || totalLen >= (int)(sizeof(g_fmtLine) - 1u)) {
         totalLen = (int)strlen(g_fmtLine);
+    }
+    if (g_liveMirror) {
+        DbgPrint("BT360 %s", g_fmtLine);  /* still under the lock: g_fmtLine is shared scratch */
     }
 
     used = (g_ringHead - g_ringTail) % BT_LOG_RING_SIZE;
