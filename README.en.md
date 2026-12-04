@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/bt360/releases/latest">
-    <img src="https://img.shields.io/github/v/release/sebastian09781/bt360?label=Download%20Blue360&color=1F7AE0&style=for-the-badge" alt="Download Blue360" />
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest">
+    <img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Download%20Blue360&color=1F7AE0&style=for-the-badge" alt="Download Blue360" />
   </a>
   <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%7C%20JTAG%20%7C%20ABadAvatar-7CC21E?style=for-the-badge" alt="Xbox 360 RGH JTAG ABadAvatar" />
   <a href="LICENSE.md">
@@ -24,7 +24,7 @@
 
 ## Quick Install
 
-1. Download `Blue360_v3.1.zip` from **[Releases](https://github.com/sebastian09781/bt360/releases/latest)**.
+1. Download `Blue360_v3.1.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**.
 2. Copy `bt360.xex` to `Hdd1:\bt360.xex` and add it to `Hdd1:\launch.ini`:
    ```ini
    [Plugins]

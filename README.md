@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/bt360/releases/latest">
-    <img src="https://img.shields.io/github/v/release/sebastian09781/bt360?label=Descargar%20Blue360&color=1F7AE0&style=for-the-badge" alt="Descargar Blue360" />
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest">
+    <img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Descargar%20Blue360&color=1F7AE0&style=for-the-badge" alt="Descargar Blue360" />
   </a>
   <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%7C%20JTAG%20%7C%20ABadAvatar-7CC21E?style=for-the-badge" alt="Xbox 360 RGH JTAG ABadAvatar" />
   <a href="LICENSE.md">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/bt360/releases/latest"><strong>⬇️ Descargar Blue360 v3.1 (ZIP listo para consola)</strong></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><strong>⬇️ Descargar Blue360 v3.1 (ZIP listo para consola)</strong></a>
 </p>
 
 # Blue360
@@ -38,7 +38,7 @@
 
 ## Instalación fácil (recomendada)
 
-1. **Descarga** el archivo `Blue360_vX.Y.zip` más reciente desde **[Releases](https://github.com/sebastian09781/bt360/releases/latest)** y descomprímelo en tu PC.
+1. **Descarga** el archivo `Blue360_vX.Y.zip` más reciente desde **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)** y descomprímelo en tu PC.
 2. **Copia la carpeta `Apps\Blue360\`** a **`Hdd1:\Apps\Blue360\`** en tu consola (por USB o FTP).
 3. **Abre Blue360** desde **Aurora** o **XeXMenu**. Te dirá *"Blue360 todavía no está instalado"*: pulsa **A — Instalar**.
    La app copia el plugin al disco duro, lo agrega a `launch.ini` y desactiva UsbdSecPatch / hiddriver360 si los tenías. Tu `launch.ini` anterior queda guardado como `launch.ini.bak`.
@@ -124,7 +124,7 @@ Incluye arte personalizado estilo Xbox 360 listo para el lanzador **Aurora** en 
 - **El adaptador USB se desconecta o falla bajo carga:**
   Algunos clones económicos del chip **CSR8510 A10** se cuelgan si se satura el bus USB. Desconecta y reconecta el adaptador o prueba uno original CSR8510 A10.
 - **¿Cómo enviar el archivo de registro (`log`) para reportar un fallo?**
-  Copia **`Hdd1:\bt360.log`** por FTP y adjúntalo en [Issues](https://github.com/sebastian09781/bt360/issues).  
+  Copia **`Hdd1:\bt360.log`** por FTP y adjúntalo en [Issues](https://github.com/sebastian09781/Blue360/issues).  
   **Importante:** el log no se escribe en disco mientras está sonando audio Bluetooth; apaga o desconecta primero los audífonos antes de descargarlo.
 
 ---

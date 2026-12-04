@@ -18,7 +18,7 @@
 #pragma warning(pop)
 
 #define GH_HOST       "github.com"
-#define GH_REPO_PATH  "/sebastian09781/bt360/releases"
+#define GH_REPO_PATH  "/sebastian09781/Blue360/releases"
 #define MAX_REDIRECTS 4
 #define NET_TIMEOUT   15000
 #define MAX_XEX_SIZE  (16u * 1024u * 1024u)

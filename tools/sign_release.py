@@ -41,7 +41,7 @@ INSTALACION MANUAL (si prefieres hacerlo tu):
      plugin1 = Hdd:\\bt360.xex
    No cargues UsbdSecPatch ni hiddriver360: ya vienen incluidos en Blue360.
 
-Guia completa y reporte de errores: https://github.com/sebastian09781/bt360
+Guia completa y reporte de errores: https://github.com/sebastian09781/Blue360
 """
 
 
