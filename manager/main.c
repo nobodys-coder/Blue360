@@ -1516,12 +1516,45 @@ static VOID update_modal_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* 
     }
 }
 
+/* Copies src into dst breaking lines at spaces so none is wider than maxW; returns the line count. */
+static int wrap_text(UINT font, const char* src, float maxW, char* dst, size_t cap) {
+    size_t n = 0, lineStart = 0, lastSpace = (size_t)-1;
+    int lines = 1;
+    for (; *src != '\0' && n + 1 < cap; src++) {
+        char c = *src;
+        dst[n] = c;
+        dst[n + 1] = '\0';
+        if (c == '\n') { lineStart = n + 1; lastSpace = (size_t)-1; lines++; }
+        else {
+            if (c == ' ') lastSpace = n;
+            if (lastSpace != (size_t)-1 && lastSpace >= lineStart && Ui_MeasureText(font, dst + lineStart) > maxW) {
+                dst[lastSpace] = '\n';
+                lineStart = lastSpace + 1;
+                lastSpace = (size_t)-1;
+                lines++;
+            }
+        }
+        n++;
+    }
+    dst[n] = '\0';
+    return lines;
+}
+
 static VOID draw_update_modal(VOID) {
+    static char notes[1024];
     float mw = 620.0f, mh = 280.0f;
-    float mx = (UI_VIRTUAL_W - mw) * 0.5f;
-    float my = (UI_VIRTUAL_H - mh) * 0.5f;
+    float mx, my;
     UPD_STATE s = Upd_GetState();
     char title[96];
+
+    if (s == UPD_AVAILABLE) {
+        /* grow the box to fit the wrapped release notes (they overflowed in v3.2.4) */
+        int lines = wrap_text(UI_FONT_BODY, Upd_Notes(), mw - 56.0f, notes, sizeof(notes));
+        float need = 66.0f + (float)lines * Ui_GetFontLineHeight(UI_FONT_BODY) + 80.0f;
+        if (need > mh) mh = (need < UI_VIRTUAL_H - 40.0f) ? need : UI_VIRTUAL_H - 40.0f;
+    }
+    mx = (UI_VIRTUAL_W - mw) * 0.5f;
+    my = (UI_VIRTUAL_H - mh) * 0.5f;
 
     Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xB8080A0Du);
     Ui_FillRect(mx, my, mw, mh, T->modalBg);
@@ -1530,7 +1563,7 @@ static VOID draw_update_modal(VOID) {
     if (s == UPD_AVAILABLE) {
         _snprintf_s(title, sizeof(title), _TRUNCATE, L(S_UPD_TITLE_FMT), Upd_NewVersion());
         Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, title);
-        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, Upd_Notes());
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, notes);
         Ui_DrawXboxBtn(mx + 28.0f, my + mh - 56.0f, 26.0f, "A", XCOL_LIME);
         Ui_DrawText(UI_FONT_BODY, mx + 62.0f, my + mh - 56.0f, T->modalText, L(S_UPD_UPDATE));
         Ui_DrawXboxBtn(mx + 240.0f, my + mh - 56.0f, 26.0f, "B", XCOL_RED);
