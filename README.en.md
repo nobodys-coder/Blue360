@@ -24,7 +24,7 @@
 
 ## Quick Install
 
-1. Download `Blue360_v3.1.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**.
+1. Download the latest `Blue360_vX.Y.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**.
 2. Copy `bt360.xex` to `Hdd1:\bt360.xex` and add it to `Hdd1:\launch.ini`:
    ```ini
    [Plugins]

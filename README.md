@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><strong>⬇️ Descargar Blue360 v3.1 (ZIP listo para consola)</strong></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" /><br /><strong>⬇️ Descargar la última versión (ZIP listo para consola)</strong></a>
 </p>
 
 # Blue360
