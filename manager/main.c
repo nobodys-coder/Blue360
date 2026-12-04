@@ -308,6 +308,9 @@ static int                    g_btScroll     = 0;
 static int                    g_audioSel     = 0;
 static int                    g_padSel       = 0;
 static int                    g_remapPort    = 0;
+static int                    g_inputPort    = 0; /* XInput user whose controller was used last (tester follows it) */
+static XINPUT_GAMEPAD         g_portGp[4];        /* this frame's XInputGetState per user (native or ours) */
+static BOOL                   g_portOn[4];
 static int                    g_remapRow     = 0;
 static int                    g_remapScroll  = 0;
 static int                    g_remapPreset  = 0;
@@ -1310,10 +1313,10 @@ typedef struct _TESTER_PAD_LAYOUT {
 /* Calibrated button coordinates on the 5 normalized 360x240 Gamepad-Asset-Pack overlays */
 static const TESTER_PAD_LAYOUT g_padLayouts[5] = {
     /* 0: Xbox 360 */
-    {  79.0f, 117.0f,  234.0f, 166.0f,  128.0f, 165.0f,
-      150.0f, 117.0f,  180.0f, 118.0f,  210.0f, 117.0f,
+    {  73.0f, 124.0f,  230.0f, 180.0f,  128.0f, 176.0f, /* measured on a console capture of the 360 overlay */
+      141.0f, 122.0f,  180.0f, 119.0f,  222.0f, 122.0f,
        84.0f,  52.0f,  276.0f,  52.0f,
-      282.0f, 145.0f,  309.0f, 119.0f,  256.0f, 119.0f,  282.0f,  97.0f },
+      286.0f, 145.0f,  317.0f, 119.0f,  259.0f, 119.0f,  290.0f,  96.0f },
     /* 1: Xbox One S / Series X|S BLE */
     {  79.0f, 112.0f,  234.0f, 160.0f,  131.0f, 165.0f,
       150.0f, 121.0f,  180.0f,  80.0f,  210.0f, 121.0f,
@@ -1337,6 +1340,11 @@ static const TESTER_PAD_LAYOUT g_padLayouts[5] = {
 };
 
 static UINT get_pad_atlas_idx(uint8_t padType, const char* name) {
+    /* Xbox first: "Xbox Wireless Controller" also contains the DualShock 4's "Wireless Controller" */
+    if (padType == 6u || mgr_contains_ci(name, "Xbox Wireless") ||
+        mgr_contains_ci(name, "Xbox Elite") || mgr_contains_ci(name, "Xbox One")) {
+        return 1u;
+    }
     if (padType == 3u || mgr_contains_ci(name, "DualSense")) return 3u;
     if (padType == 2u || padType == 5u || mgr_contains_ci(name, "DualShock") ||
         mgr_contains_ci(name, "PLAYSTATION") || mgr_contains_ci(name, "Wireless Controller")) {
@@ -1346,10 +1354,6 @@ static UINT get_pad_atlas_idx(uint8_t padType, const char* name) {
         mgr_contains_ci(name, "Joy-Con") || mgr_contains_ci(name, "Pro Control") ||
         mgr_contains_ci(name, "Nintendo")) {
         return 4u;
-    }
-    if (padType == 6u || mgr_contains_ci(name, "Xbox Wireless") ||
-        mgr_contains_ci(name, "Xbox Elite") || mgr_contains_ci(name, "Xbox One")) {
-        return 1u;
     }
     return 0u;
 }
@@ -1391,10 +1395,14 @@ static VOID draw_screen_tester(VOID) {
     if (p->active) {
         _snprintf_s(hdr, sizeof(hdr), _TRUNCATE, L(S_PLAYER_NAME_FMT), g_remapPort + 1,
                     p->name[0] ? p->name : L(S_ACTIVE_PAD));
+    } else if (g_portOn[g_remapPort]) {
+        _snprintf_s(hdr, sizeof(hdr), _TRUNCATE, L(S_PLAYER_NAME_FMT), g_remapPort + 1, "Xbox 360 Controller");
     } else {
         _snprintf_s(hdr, sizeof(hdr), _TRUNCATE, "%s", L(S_TESTER_ANY));
     }
-    Ui_DrawIcon(p->active ? get_pad_icon(p->padType, p->name) : UI_ICON_GAMEPAD, px + 24.0f, PANEL_Y + 18.0f, 38.0f, T->rightText);
+    Ui_DrawIcon(p->active ? get_pad_icon(p->padType, p->name)
+                          : (g_portOn[g_remapPort] ? UI_ICON_PAD_XBOX : UI_ICON_GAMEPAD),
+                px + 24.0f, PANEL_Y + 18.0f, 38.0f, T->rightText);
     Ui_DrawText(UI_FONT_TITLE, px + 74.0f, PANEL_Y + 18.0f, T->rightText, hdr);
     Ui_DrawText(UI_FONT_CAPTION, px + 74.0f, PANEL_Y + 46.0f, T->rightSub, L(S_TESTER_HINT));
     if (p->active) {
@@ -1437,10 +1445,14 @@ static VOID draw_screen_tester(VOID) {
     if (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) draw_press_glow(PBX(lay->rbX), PBY(lay->rbY), 15.0f * k, XCOL_LIME);
 
     /* Sticks: deadzone ring + live analog dot over the controller sticks */
-    draw_pad_stick(PBX(lay->lxX), PBY(lay->lxY), 22.0f * k, g->sThumbLX, g->sThumbLY,
-                   (b & XINPUT_GAMEPAD_LEFT_THUMB) != 0u, g_editProf.deadzonePct);
-    draw_pad_stick(PBX(lay->rxX), PBY(lay->rxY), 22.0f * k, g->sThumbRX, g->sThumbRY,
-                   (b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0u, g_editProf.deadzonePct);
+    {
+        /* Native pads bypass our remap: use XInput's own deadzone (7849/32767 = 24%), or worn sticks look held */
+        uint8_t dz = p->active ? g_editProf.deadzonePct : 24u;
+        draw_pad_stick(PBX(lay->lxX), PBY(lay->lxY), 22.0f * k, g->sThumbLX, g->sThumbLY,
+                       (b & XINPUT_GAMEPAD_LEFT_THUMB) != 0u, dz);
+        draw_pad_stick(PBX(lay->rxX), PBY(lay->rxY), 22.0f * k, g->sThumbRX, g->sThumbRY,
+                       (b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0u, dz);
+    }
 
     /* D-pad: directional glow highlights over the pad's drawn D-pad */
     if (b & XINPUT_GAMEPAD_DPAD_UP)    draw_press_glow(PBX(lay->dpX),          PBY(lay->dpY - 12.0f), 8.5f * k, XCOL_LIME);
@@ -2373,7 +2385,10 @@ static VOID go_screen(BT360_SCREEN next, BOOL forward) {
     g_screen    = next;
     g_slideAnim = forward ? 36.0f : -36.0f;
     play_sfx(forward ? SFX_PIVOT : SFX_BACK);
-    if (next == SCREEN_REMAP || next == SCREEN_TESTER) {
+    if (next == SCREEN_TESTER) {
+        g_remapPort = g_inputPort; /* test the controller that pressed "Probar", native or Bluetooth */
+        reload_edit_profile();
+    } else if (next == SCREEN_REMAP) {
         if (!g_ports[g_remapPort].active) {
             int i;
             for (i = 0; i < 4; i++) {
@@ -2862,27 +2877,44 @@ void __cdecl main(void) {
         BOOL anyPad = FALSE;
         memset(&curGp, 0, sizeof(curGp));
 
-        for (u = 0; u < 4u; u++) {
-            memset(&st, 0, sizeof(st));
-            if (XInputGetState(u, &st) == ERROR_SUCCESS) {
+        {
+            BOOL gotInput = FALSE;
+            for (u = 0; u < 4u; u++) {
+                memset(&st, 0, sizeof(st));
+                memset(&g_portGp[u], 0, sizeof(g_portGp[u]));
+                g_portOn[u] = (XInputGetState(u, &st) == ERROR_SUCCESS);
+                if (!g_portOn[u]) continue;
+                g_portGp[u] = st.Gamepad;
                 if (!anyPad) {
                     curGp = st.Gamepad;
                     anyPad = TRUE;
                 }
-                if (st.Gamepad.wButtons != 0u ||
+                if (!gotInput && (st.Gamepad.wButtons != 0u ||
                     st.Gamepad.bLeftTrigger > 60u || st.Gamepad.bRightTrigger > 60u ||
                     st.Gamepad.sThumbLX > 12000 || st.Gamepad.sThumbLX < -12000 ||
-                    st.Gamepad.sThumbLY > 12000 || st.Gamepad.sThumbLY < -12000) {
+                    st.Gamepad.sThumbLY > 12000 || st.Gamepad.sThumbLY < -12000 ||
+                    st.Gamepad.sThumbRX > 12000 || st.Gamepad.sThumbRX < -12000 ||
+                    st.Gamepad.sThumbRY > 12000 || st.Gamepad.sThumbRY < -12000)) {
                     curGp = st.Gamepad;
-                    break;
+                    gotInput = TRUE;
+                    g_inputPort = (int)u;
                 }
             }
         }
 
+        /* Tester follows whichever controller is being used */
+        if (g_screen == SCREEN_TESTER && g_inputPort != g_remapPort) {
+            g_remapPort = g_inputPort;
+            reload_edit_profile();
+        }
+
         if (g_ipc.loaded && g_ipc.GetRawPortState && g_ports[g_remapPort].active) {
             g_liveValid = g_ipc.GetRawPortState((DWORD)g_remapPort, &g_liveRaw, &g_liveMapped);
+        } else if (g_screen == SCREEN_TESTER) {
+            g_liveRaw    = g_portGp[g_remapPort]; /* native controller on that port */
+            g_liveMapped = g_liveRaw;
+            g_liveValid  = anyPad;
         } else {
-            /* In Tester Mode, also reflect native Xbox 360 controllers seamlessly! */
             g_liveRaw    = curGp;
             g_liveMapped = curGp;
             g_liveValid  = anyPad;
