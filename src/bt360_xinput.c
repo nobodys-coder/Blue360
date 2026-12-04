@@ -391,10 +391,9 @@ static VOID apply_usbd_sec_patch(HANDLE hKrnl) {
  */
 typedef DWORD (*FN_XINPUTD_ANY)(DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
 
-static const WORD g_guardOrd[] = {
-    485u, 487u, 488u, 489u, 492u, 493u, 494u, 609u, 631u, 639u, 642u, 643u, 644u, 645u, 646u,
-    647u, 648u, 649u, 685u, 688u, 712u, 713u, 736u, 790u
-};
+/* Only the exports that ever received the virtual context in the logs: guarding all 24 made the console's
+ * own wireless pad blink its ring now and then (a detoured export misbehaves for real pads too) */
+static const WORD g_guardOrd[] = { 485u, 487u, 488u, 492u, 646u };
 #define BT_GUARD_COUNT (sizeof(g_guardOrd) / sizeof(g_guardOrd[0]))
 static BT_DETOUR      g_guardDetour[BT_GUARD_COUNT];
 static volatile ULONG g_guardHitMask = 0;
@@ -423,16 +422,9 @@ static DWORD guard_call(ULONG idx, DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, 
     static DWORD Guard_##i(DWORD a, DWORD b, DWORD c, DWORD d, DWORD e, DWORD f, DWORD g, DWORD h) { \
         return guard_call(i##u, a, b, c, d, e, f, g, h); \
     }
-BT_GUARD_FN(0)  BT_GUARD_FN(1)  BT_GUARD_FN(2)  BT_GUARD_FN(3)  BT_GUARD_FN(4)  BT_GUARD_FN(5)
-BT_GUARD_FN(6)  BT_GUARD_FN(7)  BT_GUARD_FN(8)  BT_GUARD_FN(9)  BT_GUARD_FN(10) BT_GUARD_FN(11)
-BT_GUARD_FN(12) BT_GUARD_FN(13) BT_GUARD_FN(14) BT_GUARD_FN(15) BT_GUARD_FN(16) BT_GUARD_FN(17)
-BT_GUARD_FN(18) BT_GUARD_FN(19) BT_GUARD_FN(20) BT_GUARD_FN(21) BT_GUARD_FN(22) BT_GUARD_FN(23)
+BT_GUARD_FN(0)  BT_GUARD_FN(1)  BT_GUARD_FN(2)  BT_GUARD_FN(3)  BT_GUARD_FN(4)
 
-static FN_XINPUTD_ANY const g_guardFn[BT_GUARD_COUNT] = {
-    Guard_0,  Guard_1,  Guard_2,  Guard_3,  Guard_4,  Guard_5,  Guard_6,  Guard_7,
-    Guard_8,  Guard_9,  Guard_10, Guard_11, Guard_12, Guard_13, Guard_14, Guard_15,
-    Guard_16, Guard_17, Guard_18, Guard_19, Guard_20, Guard_21, Guard_22, Guard_23
-};
+static FN_XINPUTD_ANY const g_guardFn[BT_GUARD_COUNT] = { Guard_0, Guard_1, Guard_2, Guard_3, Guard_4 };
 
 /* Called by the worker 60 s after boot (not at init): if a guard ever broke a kernel export, the console
  * would still reach Aurora and its FTP in time to replace the plugin. */
