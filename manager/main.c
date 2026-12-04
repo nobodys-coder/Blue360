@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include <math.h>
 #include "ui_d3d9.h"
 #include "ui_sfx.h"
@@ -1459,6 +1460,137 @@ static VOID pref_audio_cycle(int dir) {
     else         memcpy(g_prefAudio, cand[cur]->bdAddr, 6u);
 }
 
+/* --- Diagnostic report sent over the internet (Options > Send report) --- */
+#define REPORT_LOG_TAIL 40960L
+static char g_report[REPORT_LOG_TAIL + 2048];
+static int  g_repUi = 0; /* 0 none, 1 asking consent, 2 sending/result */
+
+/* Appends src[0..n) to dst at *pos, hiding what could identify people nearby: the last three bytes of
+ * every MAC (the first three only name the manufacturer) and every 'quoted' device name. */
+static VOID report_append_redacted(const char* src, size_t n, char* dst, size_t* pos, size_t cap) {
+    size_t i = 0, k;
+    while (i < n && *pos + 1u < cap) {
+        BOOL mac = (i + 17u <= n);
+        for (k = 0; mac && k < 17u; k++) {
+            mac = (k % 3u == 2u) ? (src[i + k] == ':') : (isxdigit((unsigned char)src[i + k]) != 0);
+        }
+        if (mac && (i == 0u || !isxdigit((unsigned char)src[i - 1u]))) {
+            for (k = 0; k < 17u && *pos + 1u < cap; k++) {
+                dst[(*pos)++] = (k >= 9u && k % 3u != 2u) ? 'x' : src[i + k];
+            }
+            i += 17u;
+            continue;
+        }
+        if (src[i] == '\'') {
+            size_t e = i + 1u;
+            while (e < n && e - i < 80u && src[e] != '\'' && src[e] != '\n') e++;
+            if (e < n && src[e] == '\'') {
+                const char* tag = "'*'";
+                while (*tag != '\0' && *pos + 1u < cap) dst[(*pos)++] = *tag++;
+                i = e + 1u;
+                continue;
+            }
+        }
+        dst[(*pos)++] = src[i++];
+    }
+    dst[*pos] = '\0';
+}
+
+/* Builds g_report: a "key: value" header the server indexes, a blank line, then the plugin log tail. */
+static DWORD report_build(VOID) {
+    static char tail[REPORT_LOG_TAIL + 1];
+    char dongle[128] = "no detectado";
+    char line[512];
+    size_t pos = 0, n = 0;
+    FILE* fp = fopen("Hdd1:\\bt360.log", "rb");
+
+    if (fp != NULL) {
+        /* last adapter line of the whole log: the USB lines are written once at boot, long before the tail */
+        while (fgets(line, sizeof(line), fp) != NULL) {
+            const char* m = strstr(line, "USB MATCH: Dongle BT ");
+            const char* s = strstr(line, "USB SKIP: ");
+            if (m != NULL)      _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "%s", m + 21);
+            else if (s != NULL) _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "no compatible %s", s + 10);
+            dongle[strcspn(dongle, "\r\n")] = '\0';
+        }
+        if (fseek(fp, 0, SEEK_END) == 0 && ftell(fp) > REPORT_LOG_TAIL) fseek(fp, -REPORT_LOG_TAIL, SEEK_END);
+        else fseek(fp, 0, SEEK_SET);
+        n = fread(tail, 1, REPORT_LOG_TAIL, fp);
+        fclose(fp);
+    }
+    tail[n] = '\0';
+    _snprintf_s(g_report, sizeof(g_report), _TRUNCATE,
+                "Blue360 report\nversion: %s\ndongle: %s\nplugin: %s\nadapter_ready: %s\npaired: %lu\nlang: %d\n\n",
+                BLUE360_VERSION, dongle, g_ipc.loaded ? "si" : "no",
+                (g_ipc.loaded && g_status.dongleReady) ? "si" : "no",
+                (unsigned long)g_status.pairedCount, g_langSetting);
+    pos = strlen(g_report);
+    {
+        const char* start = tail;
+        if (n == (size_t)REPORT_LOG_TAIL) { /* cut in the middle of a line: start at the next one */
+            const char* nl = strchr(tail, '\n');
+            if (nl != NULL) start = nl + 1;
+        }
+        if (fp == NULL) start = "(Hdd1:\\bt360.log no existe)\n";
+        report_append_redacted(start, strlen(start), g_report, &pos, sizeof(g_report));
+    }
+    return (DWORD)pos;
+}
+
+static VOID report_modal_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) {
+    WORD pressed = (WORD)(cur->wButtons & (~prev->wButtons));
+    if (g_repUi == 1) {
+        if (pressed & XINPUT_GAMEPAD_A) {
+            if (Upd_StartReport(g_report, report_build())) { g_repUi = 2; play_sfx(SFX_CONFIRM); }
+            else play_sfx(SFX_ERROR); /* an update check is using the network: try again in a moment */
+        } else if (pressed & XINPUT_GAMEPAD_B) {
+            g_repUi = 0;
+            play_sfx(SFX_BACK);
+        }
+    } else if (Upd_ReportState() != REP_SENDING && (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B))) {
+        Upd_ReportReset();
+        g_repUi = 0;
+        play_sfx(SFX_CONFIRM);
+    }
+}
+
+static VOID draw_report_modal(VOID) {
+    float mw = 620.0f, mh = 300.0f;
+    float mx = (UI_VIRTUAL_W - mw) * 0.5f;
+    float my = (UI_VIRTUAL_H - mh) * 0.5f;
+    REP_STATE s = Upd_ReportState();
+    BOOL failed = (g_repUi == 2 && s == REP_FAILED);
+    char msg[160];
+
+    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xB8080A0Du);
+    Ui_FillRect(mx, my, mw, mh, T->modalBg);
+    Ui_DrawBorder(mx, my, mw, mh, 2.0f, failed ? XCOL_RED : XCOL_GREEN);
+    Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 24.0f, T->modalText, L(S_OPT_REPORT));
+
+    if (g_repUi == 1) {
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, L(S_REP_CONSENT));
+        Ui_DrawXboxBtn(mx + 28.0f, my + mh - 56.0f, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, my + mh - 56.0f, T->modalText, L(S_REP_SEND));
+        Ui_DrawXboxBtn(mx + 240.0f, my + mh - 56.0f, 26.0f, "B", XCOL_RED);
+        Ui_DrawText(UI_FONT_BODY, mx + 274.0f, my + mh - 56.0f, T->modalText, L(S_UPD_LATER));
+        return;
+    }
+    if (s == REP_SENDING) {
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s%.*s", L(S_REP_SENDING), (int)((GetTickCount() / 350u) % 4u), "...");
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, msg);
+        return;
+    }
+    if (s == REP_SENT) {
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_REP_SENT_FMT), Upd_ReportId());
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, msg);
+    } else {
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, L(S_REP_FAIL));
+        Ui_DrawText(UI_FONT_CAPTION, mx + 28.0f, my + 170.0f, T->modalSub, Upd_Error());
+    }
+    Ui_DrawXboxBtn(mx + 28.0f, my + mh - 56.0f, 26.0f, "A", XCOL_LIME);
+    Ui_DrawText(UI_FONT_BODY, mx + 62.0f, my + mh - 56.0f, T->modalText, L(S_UPD_OK));
+}
+
 /* --- SCREEN 6: Opciones y sistema --- */
 /* Update dialog: shown over any screen when the background check found a newer signed release */
 static BOOL g_updDismissed = FALSE;
@@ -1709,8 +1841,10 @@ static VOID draw_screen_options(VOID) {
                       L(S_OPT_UPD), "", (g_optSel == 6));
     draw_settings_row(px, PANEL_Y + 7.0f * ROW_H, LEFT_W, UI_ICON_USB,
                       L(S_OPT_LOG), "", (g_optSel == 7));
-    draw_settings_row(px, PANEL_Y + 8.0f * ROW_H, LEFT_W, UI_ICON_EXIT,
-                      L(S_OPT_QUIT), "", (g_optSel == 8));
+    draw_settings_row(px, PANEL_Y + 8.0f * ROW_H, LEFT_W, UI_ICON_WARN,
+                      L(S_OPT_REPORT), "", (g_optSel == 8));
+    draw_settings_row(px, PANEL_Y + 9.0f * ROW_H, LEFT_W, UI_ICON_EXIT,
+                      L(S_OPT_QUIT), "", (g_optSel == 9));
 
     /* Dynamic right panel matching selected option */
     if (g_optSel == 0) {
@@ -1770,6 +1904,10 @@ static VOID draw_screen_options(VOID) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_LOG));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_LOG_DESC));
+    } else if (g_optSel == 8) {
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_REPORT));
+        Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
+        Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_REPORT_DESC));
     } else {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_QUIT));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
@@ -1987,8 +2125,8 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
 
     /* --- SCREEN_OPTIONS --- */
     if (g_screen == SCREEN_OPTIONS) {
-        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_optSel = (g_optSel + 8) % 9; play_sfx(SFX_FOCUS); }
-        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_optSel = (g_optSel + 1) % 9; play_sfx(SFX_FOCUS); }
+        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_optSel = (g_optSel + 9) % 10; play_sfx(SFX_FOCUS); }
+        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_optSel = (g_optSel + 1) % 10; play_sfx(SFX_FOCUS); }
 
         if (g_optSel == 0 && ((pressed & XINPUT_GAMEPAD_A) || (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)))) {
             g_sfxEnabled = g_sfxEnabled ? FALSE : TRUE;
@@ -2018,6 +2156,9 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
             log_copy_start();
             play_sfx(SFX_CONFIRM);
         } else if (g_optSel == 8 && (pressed & XINPUT_GAMEPAD_A)) {
+            g_repUi = 1;
+            play_sfx(SFX_CONFIRM);
+        } else if (g_optSel == 9 && (pressed & XINPUT_GAMEPAD_A)) {
             return FALSE;
         }
         return TRUE;
@@ -2334,6 +2475,7 @@ void __cdecl main(void) {
         }
 
         if (g_logCopy == 1) { /* copying: ignore input so the app can't exit mid-write */ }
+        else if (g_repUi != 0) report_modal_input(&curGp, &prevGp);
         else if (g_instUi != INSTUI_NONE) install_modal_input(&curGp, &prevGp);
         else if (update_modal_active()) update_modal_input(&curGp, &prevGp);
         else running = handle_input(&curGp, &prevGp);
@@ -2359,7 +2501,8 @@ void __cdecl main(void) {
         else if (g_screen == SCREEN_REMAP)   draw_screen_remap();
         else if (g_screen == SCREEN_TESTER)  draw_screen_tester();
         else                                 draw_screen_options();
-        if (g_instUi != INSTUI_NONE) draw_install_modal();
+        if (g_repUi != 0) draw_report_modal();
+        else if (g_instUi != INSTUI_NONE) draw_install_modal();
         else if (update_modal_active()) draw_update_modal();
         if (g_logCopy == 1) draw_log_copy_overlay();
         Ui_EndFrame();

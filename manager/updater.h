@@ -25,4 +25,11 @@ const char* Upd_NewVersion(VOID);
 const char* Upd_Notes(VOID);           /* lines separated by '\n' */
 const char* Upd_Error(VOID);           /* short technical reason when UPD_FAILED */
 
+/* Diagnostic report upload (server/report-worker). body must stay valid until the state leaves REP_SENDING. */
+typedef enum _REP_STATE { REP_IDLE = 0, REP_SENDING, REP_SENT, REP_FAILED } REP_STATE;
+BOOL        Upd_StartReport(const char* body, DWORD len); /* FALSE if an update check/install is using the network */
+REP_STATE   Upd_ReportState(VOID);
+VOID        Upd_ReportReset(VOID);     /* back to REP_IDLE after the result was shown */
+const char* Upd_ReportId(VOID);        /* server id when REP_SENT; Upd_Error() when REP_FAILED */
+
 #endif /* BLUE360_UPDATER_H */

@@ -19,6 +19,7 @@
 
 #define GH_HOST       "github.com"
 #define GH_REPO_PATH  "/sebastian09781/Blue360/releases"
+#define REPORT_HOST   "blue360-reports.sebastiancloud.workers.dev"
 #define MAX_REDIRECTS 4
 #define NET_TIMEOUT   15000
 #define MAX_XEX_SIZE  (16u * 1024u * 1024u)
@@ -230,8 +231,10 @@ static int hdr_value(const char* hdr, const char* name, char* out, size_t outSiz
     return 0;
 }
 
-/* One HTTPS request. Returns HTTP status, or -1 on network/TLS error. Fills location on 3xx. */
-static int https_once(const char* host, const char* path, SINK* sink, char* location, size_t locSize) {
+/* One HTTPS request (GET, or POST of a text body when body != NULL). Returns HTTP status, or -1 on
+ * network/TLS error. Fills location on 3xx. */
+static int https_once(const char* host, const char* path, const char* body_out, DWORD bodyLen,
+                      SINK* sink, char* location, size_t locSize) {
     SOCKET s;
     SOCKADDR_IN sa;
     br_sslio_context ioc;
@@ -243,7 +246,7 @@ static int https_once(const char* host, const char* path, SINK* sink, char* loca
     char* body = g_hdr;
     char  cl[24];
 
-    upd_log("GET https://%s%.120s", host, path);
+    upd_log("%s https://%s%.120s", body_out ? "POST" : "GET", host, path);
     if (!resolve(host, &sa.sin_addr)) { set_err("DNS", 0); return -1; }
     s = g_nSocket(XNCALLER_SYSAPP, AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (s == INVALID_SOCKET) { set_err("socket", g_nLastErr()); return -1; }
@@ -269,10 +272,20 @@ static int https_once(const char* host, const char* path, SINK* sink, char* loca
     br_sslio_init(&ioc, &g_cc.eng, sock_read, &s, sock_write, &s);
 
     /* HTTP/1.0: no chunked bodies, server closes when done */
-    _snprintf_s(req, sizeof(req), _TRUNCATE,
-                "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Blue360/" BLUE360_VERSION "\r\nAccept: */*\r\nConnection: close\r\n\r\n",
-                path, host);
-    if (br_sslio_write_all(&ioc, req, strlen(req)) != 0 || br_sslio_flush(&ioc) != 0) {
+    if (body_out != NULL) {
+        _snprintf_s(req, sizeof(req), _TRUNCATE,
+                    "POST %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Blue360/" BLUE360_VERSION "\r\nAccept: */*\r\n"
+                    "X-Blue360-App: report-v1\r\nContent-Type: text/plain; charset=utf-8\r\n"
+                    "Content-Length: %lu\r\nConnection: close\r\n\r\n",
+                    path, host, (unsigned long)bodyLen);
+    } else {
+        _snprintf_s(req, sizeof(req), _TRUNCATE,
+                    "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Blue360/" BLUE360_VERSION "\r\nAccept: */*\r\nConnection: close\r\n\r\n",
+                    path, host);
+    }
+    if (br_sslio_write_all(&ioc, req, strlen(req)) != 0 ||
+        (body_out != NULL && br_sslio_write_all(&ioc, body_out, bodyLen) != 0) ||
+        br_sslio_flush(&ioc) != 0) {
         set_err("TLS", br_ssl_engine_last_error(&g_cc.eng));
         g_nClose(XNCALLER_SYSAPP, s);
         return -1;
@@ -341,7 +354,7 @@ static BOOL https_get(const char* url_path, SINK* sink) {
     _snprintf_s(path, sizeof(path), _TRUNCATE, "%s", url_path);
     for (i = 0; i <= MAX_REDIRECTS; i++) {
         loc[0] = '\0';
-        st = https_once(host, path, sink, loc, sizeof(loc));
+        st = https_once(host, path, NULL, 0u, sink, loc, sizeof(loc));
         if (st == 200) return TRUE;
         if (st < 300 || st >= 400) return FALSE;
         if (_strnicmp(loc, "https://", 8) == 0) {
@@ -568,8 +581,61 @@ static DWORD WINAPI install_thread(LPVOID unused) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Diagnostic report: POST to our Cloudflare Worker (server/report-worker) */
+/* ------------------------------------------------------------------ */
+static volatile LONG g_repState = REP_IDLE;
+static const char*   g_repBody;
+static DWORD         g_repLen;
+static char          g_repId[24];
+
+static DWORD WINAPI report_thread(LPVOID unused) {
+    static BYTE resp[64];
+    SINK sk;
+    char loc[8];
+    int st;
+    (void)unused;
+    memset(&sk, 0, sizeof(sk));
+    sk.buf = resp; sk.cap = sizeof(resp) - 1u;
+    g_err[0] = '\0';
+    st = net_start() ? https_once(REPORT_HOST, "/report", g_repBody, g_repLen, &sk, loc, sizeof(loc)) : -1;
+    resp[(st == 200) ? sk.len : 0u] = '\0';
+    if (st == 200 && strncmp((const char*)resp, "id=", 3) == 0) {
+        _snprintf_s(g_repId, sizeof(g_repId), _TRUNCATE, "%s", (const char*)resp + 3);
+        upd_log("Reporte enviado: #%s", g_repId);
+        InterlockedExchange(&g_repState, REP_SENT);
+    } else {
+        if (g_err[0] == '\0') set_err("HTTP", st);
+        InterlockedExchange(&g_repState, REP_FAILED);
+    }
+    return 0;
+}
+
+/* The TLS context and buffers are shared, so a report never runs alongside a check or an install. */
+static BOOL net_busy(VOID) {
+    return g_state == UPD_CHECKING || g_state == UPD_DOWNLOADING || g_repState == REP_SENDING;
+}
+
+BOOL Upd_StartReport(const char* body, DWORD len) {
+    HANDLE t;
+    if (net_busy()) return FALSE;
+    g_repBody = body;
+    g_repLen  = len;
+    g_repId[0] = '\0';
+    InterlockedExchange(&g_repState, REP_SENDING);
+    t = CreateThread(NULL, 64u * 1024u, report_thread, NULL, 0, NULL);
+    if (t == NULL) { set_err("thread", 0); InterlockedExchange(&g_repState, REP_FAILED); }
+    else CloseHandle(t);
+    return TRUE;
+}
+
+REP_STATE   Upd_ReportState(VOID) { return (REP_STATE)g_repState; }
+VOID        Upd_ReportReset(VOID) { if (g_repState != REP_SENDING) InterlockedExchange(&g_repState, REP_IDLE); }
+const char* Upd_ReportId(VOID)    { return g_repId; }
+
+/* ------------------------------------------------------------------ */
 VOID Upd_StartCheck(VOID) {
     HANDLE t;
+    if (g_repState == REP_SENDING) return;
     if (g_state != UPD_IDLE && g_state != UPD_UP_TO_DATE && g_state != UPD_CHECK_FAILED) return;
     InterlockedExchange(&g_state, UPD_CHECKING);
     t = CreateThread(NULL, 64u * 1024u, check_thread, NULL, 0, NULL);
@@ -579,7 +645,7 @@ VOID Upd_StartCheck(VOID) {
 
 VOID Upd_StartInstall(VOID) {
     HANDLE t;
-    if (g_state != UPD_AVAILABLE) return;
+    if (g_state != UPD_AVAILABLE || g_repState == REP_SENDING) return;
     InterlockedExchange(&g_state, UPD_DOWNLOADING);
     t = CreateThread(NULL, 64u * 1024u, install_thread, NULL, 0, NULL);
     if (t == NULL) { set_err("thread", 0); InterlockedExchange(&g_state, UPD_FAILED); }
