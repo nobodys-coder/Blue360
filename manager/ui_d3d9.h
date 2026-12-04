@@ -54,6 +54,13 @@
 #define UI_SPRITE_X          2u
 #define UI_SPRITE_Y          3u
 #define UI_SPRITE_ORB        4u
+#define UI_SPRITE_LB         5u
+#define UI_SPRITE_RB         6u
+#define UI_SPRITE_DPAD       7u
+#define UI_COLOR_PAD_W       360u
+#define UI_COLOR_PAD_H       240u
+#define UI_COLOR_LOGO_W      360u
+#define UI_COLOR_LOGO_H      300u
 
 #ifdef __cplusplus
 extern "C" {
@@ -80,8 +87,10 @@ VOID  Ui_DrawIcon(UINT iconId, float x, float y, float size, DWORD color);
 VOID  Ui_DrawIconRect(UINT iconId, float x, float y, float w, float h, DWORD color);
 VOID  Ui_DrawIconExact(UINT iconId, float x, float y, DWORD color);
 VOID  Ui_DrawColorSprite(UINT spriteId, float x, float y, float size, DWORD tint);
-VOID  Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint); /* CC0 controller drawing (500x358 source) */
-VOID  Ui_DrawColorLogo(float x, float y, float size, DWORD tint);       /* Blue360 icon (128x128 source) */
+VOID  Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint); /* Default pad (0) */
+VOID  Ui_DrawColorPadType(UINT padIdx, float x, float y, float w, float h, DWORD tint); /* 0..4 normalized 360x240 */
+VOID  Ui_DrawColorLogo(float x, float y, float size, DWORD tint);       /* Blue360 stacked lockup (square fit) */
+VOID  Ui_DrawColorLogoRect(float x, float y, float w, float h, DWORD tint); /* Blue360 stacked lockup at exact aspect */
 
 VOID  Ui_DrawRoL(float x, float y, float size, int playerIdx, BOOL active, DWORD activeCol, DWORD ringCol);
 VOID  Ui_DrawXboxBtn(float x, float y, float size, const char* label, DWORD faceCol);

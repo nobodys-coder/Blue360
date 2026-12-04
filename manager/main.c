@@ -797,10 +797,16 @@ static VOID draw_legend(const LEGEND_ITEM* items, int count) {
     for (i = 0; i < count; i++) {
         float cy = LEGEND_Y + 14.0f;
         if (items[i].kind == LEG_PILL) {
-            float pw = Ui_MeasureText(UI_FONT_CAPTION, items[i].key) + 16.0f;
-            if (pw < 34.0f) pw = 34.0f;
-            Ui_DrawXboxPill(x, cy - 11.0f, pw, 22.0f, items[i].key, T->badgeBg, T->ruleCol, T->modalText);
-            x += pw + 8.0f;
+            if (strcmp(items[i].key, "LB") == 0 || strcmp(items[i].key, "RB") == 0) {
+                UINT sp = (items[i].key[0] == 'L') ? UI_SPRITE_LB : UI_SPRITE_RB;
+                Ui_DrawColorSprite(sp, x, cy - 20.0f, 40.0f, 0xFFFFFFFFu);
+                x += 46.0f;
+            } else {
+                float pw = Ui_MeasureText(UI_FONT_CAPTION, items[i].key) + 16.0f;
+                if (pw < 34.0f) pw = 34.0f;
+                Ui_DrawXboxPill(x, cy - 11.0f, pw, 22.0f, items[i].key, T->badgeBg, T->ruleCol, T->modalText);
+                x += pw + 8.0f;
+            }
         } else {
             DWORD col = XCOL_LIME;
             if (items[i].kind == LEG_B) col = XCOL_RED;
@@ -1286,6 +1292,68 @@ static VOID draw_press_glow(float cx, float cy, float r, DWORD col) {
     Ui_DrawIcon(UI_ICON_BTN_RIM,  cx - r, cy - r, r * 2.0f, col);
 }
 
+typedef struct _TESTER_PAD_LAYOUT {
+    float lxX, lxY;
+    float rxX, rxY;
+    float dpX, dpY;
+    float backX, backY;
+    float guideX, guideY;
+    float startX, startY;
+    float lbX, lbY;
+    float rbX, rbY;
+    float aX, aY;
+    float bX, bY;
+    float xX, xY;
+    float yX, yY;
+} TESTER_PAD_LAYOUT;
+
+/* Calibrated button coordinates on the 5 normalized 360x240 Gamepad-Asset-Pack overlays */
+static const TESTER_PAD_LAYOUT g_padLayouts[5] = {
+    /* 0: Xbox 360 */
+    {  79.0f, 117.0f,  234.0f, 166.0f,  128.0f, 165.0f,
+      150.0f, 117.0f,  180.0f, 118.0f,  210.0f, 117.0f,
+       84.0f,  52.0f,  276.0f,  52.0f,
+      282.0f, 145.0f,  309.0f, 119.0f,  256.0f, 119.0f,  282.0f,  97.0f },
+    /* 1: Xbox One S / Series X|S BLE */
+    {  79.0f, 112.0f,  234.0f, 160.0f,  131.0f, 165.0f,
+      150.0f, 121.0f,  180.0f,  80.0f,  210.0f, 121.0f,
+       86.0f,  48.0f,  274.0f,  48.0f,
+      282.0f, 143.0f,  308.0f, 119.0f,  257.0f, 119.0f,  282.0f,  96.0f },
+    /* 2: DualShock 4 / DualShock 3 */
+    { 123.0f, 151.0f,  237.0f, 151.0f,   75.0f, 118.0f,
+      115.0f,  76.0f,  180.0f, 154.0f,  245.0f,  76.0f,
+       82.0f,  54.0f,  278.0f,  54.0f,
+      285.0f, 143.0f,  309.0f, 120.0f,  262.0f, 120.0f,  285.0f,  97.0f },
+    /* 3: DualSense */
+    { 123.0f, 153.0f,  237.0f, 153.0f,   70.0f, 118.0f,
+      110.0f,  74.0f,  180.0f, 162.0f,  250.0f,  74.0f,
+       74.0f,  46.0f,  286.0f,  46.0f,
+      290.0f, 142.0f,  314.0f, 120.0f,  267.0f, 120.0f,  290.0f,  96.0f },
+    /* 4: Nintendo Switch Pro */
+    {  82.0f,  82.0f,  224.0f, 128.0f,  131.0f, 132.0f,
+      146.0f,  51.0f,  204.0f,  78.0f,  214.0f,  51.0f,
+       86.0f,  26.0f,  274.0f,  26.0f,
+      275.0f, 105.0f,  300.0f,  83.0f,  251.0f,  83.0f,  275.0f,  62.0f }
+};
+
+static UINT get_pad_atlas_idx(uint8_t padType, const char* name) {
+    if (padType == 3u || mgr_contains_ci(name, "DualSense")) return 3u;
+    if (padType == 2u || padType == 5u || mgr_contains_ci(name, "DualShock") ||
+        mgr_contains_ci(name, "PLAYSTATION") || mgr_contains_ci(name, "Wireless Controller")) {
+        return 2u;
+    }
+    if (padType == 4u || mgr_contains_ci(name, "Switch") ||
+        mgr_contains_ci(name, "Joy-Con") || mgr_contains_ci(name, "Pro Control") ||
+        mgr_contains_ci(name, "Nintendo")) {
+        return 4u;
+    }
+    if (padType == 6u || mgr_contains_ci(name, "Xbox Wireless") ||
+        mgr_contains_ci(name, "Xbox Elite") || mgr_contains_ci(name, "Xbox One")) {
+        return 1u;
+    }
+    return 0u;
+}
+
 static VOID draw_screen_tester(VOID) {
     float px = PANEL_X;
     DWORD now = GetTickCount();
@@ -1293,10 +1361,14 @@ static VOID draw_screen_tester(VOID) {
     const BT360_IPC_PORT_INFO* p = &g_ports[g_remapPort];
     const XINPUT_GAMEPAD* g = &g_liveMapped;
     WORD b = g->wButtons;
-    /* CC0 controller drawing is 500x358 (coordinates below are measured in that space); drawn at 0.82x, centered */
-    const float k = 0.82f;
-    float x0 = px + (PANEL_W - 500.0f * 0.82f) * 0.5f;
-    float y0 = PANEL_Y + 128.0f;
+    UINT padIdx = p->active ? get_pad_atlas_idx(p->padType, p->name) : 0u;
+    const TESTER_PAD_LAYOUT* lay = &g_padLayouts[padIdx];
+    /* Normalized controller overlays are 360x240; drawn at 0.90x (324x216), centered */
+    const float k = 0.90f;
+    float padW = (float)UI_COLOR_PAD_W * k;
+    float padH = (float)UI_COLOR_PAD_H * k;
+    float x0 = px + (PANEL_W - padW) * 0.5f;
+    float y0 = PANEL_Y + 158.0f;
     float rx = px + PANEL_W - 24.0f;
     char hdr[80];
     LEGEND_ITEM leg[1];
@@ -1330,12 +1402,12 @@ static VOID draw_screen_tester(VOID) {
     }
     Ui_FillRect(px + 20.0f, PANEL_Y + 72.0f, PANEL_W - 40.0f, 1.0f, 0x44FFFFFFu);
 
-    /* Triggers: fill proportional to pressure, above the bumpers */
+    /* Triggers: fill proportional to pressure, centered over each bumper */
     {
-        float tw = 110.0f * k;
-        float ty = PANEL_Y + 88.0f;
-        float lx = PBX(106) - tw * 0.5f; /* centred over each bumper */
-        float rxt = PBX(394) - tw * 0.5f;
+        float tw = 104.0f * k;
+        float ty = PANEL_Y + 86.0f;
+        float lx = PBX(lay->lbX) - tw * 0.5f;
+        float rxt = PBX(lay->rbX) - tw * 0.5f;
         Ui_DrawText(UI_FONT_CAPTION, lx - 26.0f, ty, T->rightText, "LT");
         Ui_FillRect(lx, ty, tw, 16.0f, T->trackBg);
         if (g->bLeftTrigger > 2u) {
@@ -1352,42 +1424,38 @@ static VOID draw_screen_tester(VOID) {
         Ui_DrawBorder(rxt, ty, tw, 16.0f, 1.0f, 0xFF3A3F44u);
     }
 
-    /* Bumpers: labelled pills just above the drawing's shoulders, lit on press */
-    Ui_DrawXboxPill(PBX(106) - 24.0f, PBY(-24), 48.0f, 20.0f, "LB",
-                    (b & XINPUT_GAMEPAD_LEFT_SHOULDER) ? XCOL_GREEN : 0xFF5A6066u, 0xFF2A2E33u, 0xFFFFFFFFu);
-    Ui_DrawXboxPill(PBX(394) - 24.0f, PBY(-24), 48.0f, 20.0f, "RB",
-                    (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) ? XCOL_GREEN : 0xFF5A6066u, 0xFF2A2E33u, 0xFFFFFFFFu);
+    /* Sculpted 3D LB/RB bumper badges above the controller shoulders */
+    Ui_DrawColorSprite(UI_SPRITE_LB, PBX(lay->lbX) - 26.0f, PANEL_Y + 106.0f, 52.0f,
+                       (b & XINPUT_GAMEPAD_LEFT_SHOULDER) ? XCOL_LIME : 0xFFE8ECF2u);
+    Ui_DrawColorSprite(UI_SPRITE_RB, PBX(lay->rbX) - 26.0f, PANEL_Y + 106.0f, 52.0f,
+                       (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) ? XCOL_LIME : 0xFFE8ECF2u);
 
-    /* Controller drawing: Grumbel (Open Clip Art, CC0) */
-    Ui_DrawColorPad(x0, y0, 500.0f * k, 358.0f * k, 0xFFFFFFFFu);
+    /* Controller overlay matching the connected controller family (MIT Gamepad-Asset-Pack) */
+    Ui_DrawColorPadType(padIdx, x0, y0, padW, padH, 0xFFFFFFFFu);
 
-    /* Sticks: dot + deadzone ring over the drawn sticks */
-    draw_pad_stick(PBX(109), PBY(76), 30.0f * k, g->sThumbLX, g->sThumbLY,
+    if (b & XINPUT_GAMEPAD_LEFT_SHOULDER)  draw_press_glow(PBX(lay->lbX), PBY(lay->lbY), 15.0f * k, XCOL_LIME);
+    if (b & XINPUT_GAMEPAD_RIGHT_SHOULDER) draw_press_glow(PBX(lay->rbX), PBY(lay->rbY), 15.0f * k, XCOL_LIME);
+
+    /* Sticks: deadzone ring + live analog dot over the controller sticks */
+    draw_pad_stick(PBX(lay->lxX), PBY(lay->lxY), 22.0f * k, g->sThumbLX, g->sThumbLY,
                    (b & XINPUT_GAMEPAD_LEFT_THUMB) != 0u, g_editProf.deadzonePct);
-    draw_pad_stick(PBX(323), PBY(162), 30.0f * k, g->sThumbRX, g->sThumbRY,
+    draw_pad_stick(PBX(lay->rxX), PBY(lay->rxY), 22.0f * k, g->sThumbRX, g->sThumbRY,
                    (b & XINPUT_GAMEPAD_RIGHT_THUMB) != 0u, g_editProf.deadzonePct);
 
-    /* D-pad: the drawing only has the round well, so draw the cross in it */
-    {
-        float s = 15.0f * k;
-        float cx = PBX(177) - s * 0.5f;
-        float cy = PBY(160) - s * 0.5f;
-        DWORD off = 0xFF4A4F54u;
-        Ui_FillRect(cx, cy - s, s, s, (b & XINPUT_GAMEPAD_DPAD_UP)    ? XCOL_LIME : off);
-        Ui_FillRect(cx, cy + s, s, s, (b & XINPUT_GAMEPAD_DPAD_DOWN)  ? XCOL_LIME : off);
-        Ui_FillRect(cx - s, cy, s, s, (b & XINPUT_GAMEPAD_DPAD_LEFT)  ? XCOL_LIME : off);
-        Ui_FillRect(cx + s, cy, s, s, (b & XINPUT_GAMEPAD_DPAD_RIGHT) ? XCOL_LIME : off);
-        Ui_FillRect(cx, cy, s, s, off);
-    }
+    /* D-pad: directional glow highlights over the pad's drawn D-pad */
+    if (b & XINPUT_GAMEPAD_DPAD_UP)    draw_press_glow(PBX(lay->dpX),          PBY(lay->dpY - 12.0f), 8.5f * k, XCOL_LIME);
+    if (b & XINPUT_GAMEPAD_DPAD_DOWN)  draw_press_glow(PBX(lay->dpX),          PBY(lay->dpY + 12.0f), 8.5f * k, XCOL_LIME);
+    if (b & XINPUT_GAMEPAD_DPAD_LEFT)  draw_press_glow(PBX(lay->dpX - 12.0f),  PBY(lay->dpY),         8.5f * k, XCOL_LIME);
+    if (b & XINPUT_GAMEPAD_DPAD_RIGHT) draw_press_glow(PBX(lay->dpX + 12.0f),  PBY(lay->dpY),         8.5f * k, XCOL_LIME);
 
-    /* Back, Guide, Start and A/B/X/Y: glow over the drawn buttons while pressed */
-    if (b & XINPUT_GAMEPAD_BACK)     draw_press_glow(PBX(199), PBY(84), 14.0f * k, XCOL_BLUE);
-    if (b & XINPUT_GAMEPAD_START)    draw_press_glow(PBX(305), PBY(84), 14.0f * k, XCOL_BLUE);
-    if (b & BT360_XINPUT_GUIDE_BIT)  draw_press_glow(PBX(253), PBY(84), 30.0f * k, XCOL_LIME);
-    if (b & XINPUT_GAMEPAD_Y)        draw_press_glow(PBX(393), PBY(46), 20.0f * k, XCOL_AMBER);
-    if (b & XINPUT_GAMEPAD_X)        draw_press_glow(PBX(357), PBY(82), 20.0f * k, XCOL_BLUE);
-    if (b & XINPUT_GAMEPAD_B)        draw_press_glow(PBX(430), PBY(82), 20.0f * k, XCOL_RED);
-    if (b & XINPUT_GAMEPAD_A)        draw_press_glow(PBX(393), PBY(119), 20.0f * k, XCOL_LIME);
+    /* Back, Guide, Start & Face buttons: glow directly over each controller's drawn buttons */
+    if (b & XINPUT_GAMEPAD_BACK)     draw_press_glow(PBX(lay->backX),  PBY(lay->backY),  10.0f * k, XCOL_BLUE);
+    if (b & XINPUT_GAMEPAD_START)    draw_press_glow(PBX(lay->startX), PBY(lay->startY), 10.0f * k, XCOL_BLUE);
+    if (b & BT360_XINPUT_GUIDE_BIT)  draw_press_glow(PBX(lay->guideX), PBY(lay->guideY), 16.0f * k, XCOL_LIME);
+    if (b & XINPUT_GAMEPAD_Y)        draw_press_glow(PBX(lay->yX),     PBY(lay->yY),     13.0f * k, XCOL_AMBER);
+    if (b & XINPUT_GAMEPAD_X)        draw_press_glow(PBX(lay->xX),     PBY(lay->xY),     13.0f * k, XCOL_BLUE);
+    if (b & XINPUT_GAMEPAD_B)        draw_press_glow(PBX(lay->bX),     PBY(lay->bY),     13.0f * k, XCOL_RED);
+    if (b & XINPUT_GAMEPAD_A)        draw_press_glow(PBX(lay->aX),     PBY(lay->aY),     13.0f * k, XCOL_LIME);
 
     /* Small numeric readouts in the side columns */
     Ui_DrawTextF(UI_FONT_CAPTION, px + 24.0f, PANEL_Y + 160.0f, T->rightText, "LT  %3u", (unsigned)g->bLeftTrigger);
@@ -1468,15 +1536,39 @@ static VOID pref_audio_cycle(int dir) {
 
 /* --- Aurora art: cover, background and icon for this title (42543336, manager/xex.xml) ---
  * Aurora keeps per-title art in <Aurora>\Data\GameData\42543336_<db id>\ and creates that folder when it
- * scans the app. We only fill files that are missing or empty (Aurora's empty asset is 2048 bytes), so art
- * the user chose in Aurora is never replaced. Aurora shows it the next time it starts. */
+ * scans the app. We write a file that is missing or empty (Aurora's empty asset is 2048 bytes) or that holds
+ * an older Blue360 art (FNV-1a in g_auroraOldArt), so art the user chose in Aurora is never replaced.
+ * Aurora shows it the next time it starts. */
+static const DWORD g_auroraOldArt[] = { /* every art version shipped before; add the current ones when art changes */
+    0x5D523BE1u, 0x4FFECF8Du, 0xAEC3799Cu, 0xE5818A12u,
+};
+
+static DWORD fnv1a(DWORD h, const unsigned char* p, DWORD n) {
+    while (n--) h = (h ^ *p++) * 0x01000193u;
+    return h;
+}
+
+static BOOL aurora_is_old_art(const char* path) {
+    static unsigned char buf[16384];
+    DWORD  h = 0x811C9DC5u, got = 0, i;
+    HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (f == INVALID_HANDLE_VALUE) return FALSE;
+    while (ReadFile(f, buf, sizeof(buf), &got, NULL) && got > 0u) h = fnv1a(h, buf, got);
+    CloseHandle(f);
+    for (i = 0; i < sizeof(g_auroraOldArt) / sizeof(g_auroraOldArt[0]); i++) {
+        if (h == g_auroraOldArt[i]) return TRUE;
+    }
+    return FALSE;
+}
+
 static BOOL aurora_write(const char* path, const unsigned char* data, DWORD len) {
     WIN32_FILE_ATTRIBUTE_DATA fa;
     HANDLE h;
     DWORD  done = 0;
     BOOL   ok;
-    if (GetFileAttributesExA(path, GetFileExInfoStandard, &fa) && (fa.nFileSizeHigh != 0u || fa.nFileSizeLow > 2048u)) {
-        return FALSE; /* already has art */
+    if (GetFileAttributesExA(path, GetFileExInfoStandard, &fa) && (fa.nFileSizeHigh != 0u || fa.nFileSizeLow > 2048u)
+        && !aurora_is_old_art(path)) {
+        return FALSE; /* already has current art, or art the user chose */
     }
     h = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE) return FALSE;
@@ -1995,45 +2087,59 @@ static VOID draw_wizard(VOID) {
     int   s2 = (g_wiz == WIZ_OK) ? 2 : (g_wiz == WIZ_FAIL) ? 3 : (g_wiz == WIZ_DONGLE) ? 1 : 0;
 
     draw_system_shell(L(S_WIZ_TITLE));
-    draw_split_container(0.0f);
+    /* W1 layout: green Xbox Focus brand blade on the left, clean ivory settings panel on the right */
+    Ui_FillGradRect(lx, PANEL_Y, LEFT_W, PANEL_H, T->focusTop, T->focusBot);
+    Ui_FillGradRect(lx, PANEL_Y, LEFT_W, 210.0f, 0x1AFFFFFFu, 0x00FFFFFFu);
+    Ui_FillGradRect(RIGHT_X, PANEL_Y, RIGHT_W, PANEL_H, T->leftTop, T->leftBot);
 
-    /* Left: identity and progress */
-    Ui_DrawColorLogo(lx + (LEFT_W - 168.0f) * 0.5f, PANEL_Y + 36.0f, 168.0f, 0xFFFFFFFFu);
-    Ui_DrawTextCenter(UI_FONT_TITLE, lx + LEFT_W * 0.5f, PANEL_Y + 216.0f, T->rowText, "Blue360");
-    Ui_DrawTextCenter(UI_FONT_CAPTION, lx + LEFT_W * 0.5f, PANEL_Y + 256.0f, T->rowSub, "v" BLUE360_VERSION);
-    Ui_FillRect(lx + 40.0f, PANEL_Y + 300.0f, LEFT_W - 80.0f, 1.0f, T->ruleCol);
-    Ui_DrawText(UI_FONT_CAPTION, lx + 48.0f, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
-    draw_wiz_step(lx + 48.0f, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1),
-                  (g_wiz == WIZ_NOPLUGIN) ? 3 : g_ipc.loaded ? 2 : (g_wiz == WIZ_WELCOME) ? 0 : 1);
-    draw_wiz_step(lx + 48.0f, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), s2);
+    /* Left: enlarged transparent stacked 3D brand lockup + version directly on green blade */
+    {
+        float lw = (float)UI_COLOR_LOGO_W;
+        float lh = (float)UI_COLOR_LOGO_H;
+        Ui_DrawColorLogoRect(lx + (LEFT_W - lw) * 0.5f, PANEL_Y + 46.0f, lw, lh, 0xFFFFFFFFu);
+    }
+    Ui_DrawTextCenter(UI_FONT_CAPTION, lx + LEFT_W * 0.5f, PANEL_Y + 402.0f, 0xE6FFFFFFu, "v" BLUE360_VERSION);
 
-    /* Right: the current step */
+    /* Right: the current step (dark ink on ivory panel) */
     title = (g_wiz == WIZ_WELCOME) ? L(S_WIZ_TITLE) : (g_wiz == WIZ_NOPLUGIN) ? L(S_WIZ_STEP1)
           : (g_wiz == WIZ_DONGLE) ? L(S_WIZ_DONGLE_TITLE) : (g_wiz == WIZ_OK) ? L(S_WIZ_OK_TITLE) : L(S_WIZ_FAIL_TITLE);
-    draw_wiz_text(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, rw, T->rightText, title);
-    Ui_FillRect(rx, PANEL_Y + 110.0f, rw, 1.0f, 0x44FFFFFFu);
+    draw_wiz_text(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, rw, T->rowText, title);
+    Ui_FillRect(rx, PANEL_Y + 110.0f, rw, 1.0f, T->ruleCol);
 
     if (g_wiz == WIZ_WELCOME) {
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_WELCOME));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, L(S_WIZ_WELCOME));
+        Ui_FillRect(rx, PANEL_Y + 300.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1),
+                      g_ipc.loaded ? 2 : 0);
+        draw_wiz_step(rx, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), s2);
         leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_START); nleg++;
         leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);  nleg++;
     } else if (g_wiz == WIZ_NOPLUGIN) {
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_NOPLUGIN));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, L(S_WIZ_NOPLUGIN));
+        Ui_FillRect(rx, PANEL_Y + 300.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1), 3);
+        draw_wiz_step(rx, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), 0);
         leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_UPD_OK); nleg++;
     } else if (g_wiz == WIZ_DONGLE) {
         DWORD t = GetTickCount();
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, L(S_WIZ_DONGLE));
-        Ui_DrawIcon(UI_ICON_BLUETOOTH, rx, PANEL_Y + 262.0f, 30.0f, XCOL_LIME);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, L(S_WIZ_DONGLE));
+        Ui_DrawIcon(UI_ICON_BLUETOOTH, rx, PANEL_Y + 262.0f, 30.0f, XCOL_GREEN);
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, "%s%.*s", L(S_WIZ_WAITING), (int)((t / 350u) % 4u), "...");
-        Ui_DrawText(UI_FONT_BODY, rx + 42.0f, PANEL_Y + 264.0f, XCOL_LIME, msg);
+        Ui_DrawText(UI_FONT_BODY, rx + 42.0f, PANEL_Y + 264.0f, XCOL_GREEN, msg);
         if (t - g_wizStepTick > WIZ_NOTHING_HINT_MS) {
-            draw_wiz_text(UI_FONT_CAPTION, rx, PANEL_Y + 320.0f, rw, T->rightSub, L(S_WIZ_NOTHING));
+            draw_wiz_text(UI_FONT_CAPTION, rx, PANEL_Y + 320.0f, rw, T->rowSub, L(S_WIZ_NOTHING));
         }
         leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP); nleg++;
     } else if (g_wiz == WIZ_OK) {
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_OK_FMT),
                     chip_name(g_ipc.GetUsbDiag ? g_usbDiag.hciManufacturer : 0xFFFFu, chip, sizeof(chip)));
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, msg);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, msg);
+        Ui_FillRect(rx, PANEL_Y + 300.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1), 2);
+        draw_wiz_step(rx, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), 2);
         leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_DONE); nleg++;
     } else {
         if (g_wizFailWhy == 1) {
@@ -2043,8 +2149,8 @@ static VOID draw_wizard(VOID) {
             _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_START_FMT),
                         (unsigned)g_status.dongleVid, (unsigned)g_status.donglePid);
         }
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rightSub, msg);
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 250.0f, rw, T->rightText, L(S_WIZ_FAIL_ASK));
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, msg);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 250.0f, rw, T->rowText, L(S_WIZ_FAIL_ASK));
         leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_OPT_REPORT_SHORT); nleg++;
         leg[nleg].kind = LEG_X; leg[nleg].key = "X"; leg[nleg].label = L(S_WIZ_RETRY);        nleg++;
         leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);         nleg++;

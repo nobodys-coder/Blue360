@@ -42,6 +42,8 @@ El repositorio original no incluye un archivo `LICENSE`; por lo tanto, el códig
 ## 3. Componentes de terceros incluidos
 
 - **BlueKitchen BTstack** (`third_party/btstack/`): licencia propia de **BlueKitchen GmbH** (`third_party/btstack/LICENSE`). Su uso, modificación y redistribución son gratuitos **únicamente para uso personal y no comercial**; cualquier uso comercial requiere licencia de `contact@bluekitchen-gmbh.com`.
-- **Fuente Selawik** (`Microsoft Selawik`): distribuida bajo **SIL Open Font License 1.1 (SIL OFL 1.1)**.
+- **Fuente Selawik** (`Microsoft Selawik`), **Titillium Web** y **Outfit** (`tools/fonts/`): distribuidas bajo **SIL Open Font License 1.1 (SIL OFL 1.1)**.
 - **Material Design Icons / Simple Icons**: íconos vectoriales bajo sus respectivas licencias abiertas.
+- **Gamepad-Asset-Pack** (`tools/icons/pads/`): ilustraciones de mandos (Xbox 360, Xbox Wireless, DualShock 4, DualSense, Nintendo Switch Pro) de **Al. Lopez** (`github.com/AL2009man/Gamepad-Asset-Pack`), distribuidas bajo licencia **MIT License** (`Copyright (c) 2024 Al. Lopez`, texto completo en `tools/icons/pads/LICENSE_Gamepad_Asset_Pack.txt`).
+- **Fotografías de mandos reales en carátula y fondo** (Wikimedia Commons): Xbox 360, DualShock 4 y Nintendo Switch Pro (dominio público, Evan-Amos); Xbox Series Controller Carbon Black y PlayStation 5 DualSense Midnight Black (**CC BY-SA 4.0**).
 - **Dibujo del control de Xbox 360** (`tools/icons/xbox360_gamepad_cc0.svg`): obra de **Grumbel** (Open Clip Art), dominio público **CC0**.

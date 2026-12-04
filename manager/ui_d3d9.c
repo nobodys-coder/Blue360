@@ -564,26 +564,40 @@ VOID Ui_DrawRoL(float x, float y, float size, int playerIdx, BOOL active, DWORD 
 
 VOID Ui_DrawColorSprite(UINT spriteId, float x, float y, float size, DWORD tint) {
     float u0, u1;
-    if (spriteId >= 5u) return;
+    if (spriteId >= UI_COLOR_SPRITE_N) return;
     u0 = (float)(spriteId * UI_COLOR_SPRITE_S) / (float)UI_COLOR_ATLAS_W;
     u1 = (float)((spriteId + 1u) * UI_COLOR_SPRITE_S) / (float)UI_COLOR_ATLAS_W;
     push_quad4_mode(x, y, size, size, u0, 0.0f, u1, (float)UI_COLOR_SPRITE_S / (float)UI_COLOR_ATLAS_H,
                     tint, tint, tint, tint, 2);
 }
 
-VOID Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint) {
+VOID Ui_DrawColorPadType(UINT padIdx, float x, float y, float w, float h, DWORD tint) {
+    float y0, y1;
+    if (padIdx >= UI_COLOR_PAD_COUNT) padIdx = 0u;
+    y0 = (float)(UI_COLOR_PAD_Y + padIdx * UI_COLOR_PAD_H);
+    y1 = y0 + (float)UI_COLOR_PAD_H;
     push_quad4_mode(x, y, w, h,
-                    0.0f, (float)UI_COLOR_SPRITE_S / (float)UI_COLOR_ATLAS_H,
+                    0.0f, y0 / (float)UI_COLOR_ATLAS_H,
                     (float)UI_COLOR_PAD_W / (float)UI_COLOR_ATLAS_W,
-                    (float)(UI_COLOR_SPRITE_S + UI_COLOR_PAD_H) / (float)UI_COLOR_ATLAS_H,
+                    y1 / (float)UI_COLOR_ATLAS_H,
+                    tint, tint, tint, tint, 2);
+}
+
+VOID Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint) {
+    Ui_DrawColorPadType(0u, x, y, w, h, tint);
+}
+
+VOID Ui_DrawColorLogoRect(float x, float y, float w, float h, DWORD tint) {
+    push_quad4_mode(x, y, w, h,
+                    0.0f, (float)UI_COLOR_LOGO_Y / (float)UI_COLOR_ATLAS_H,
+                    (float)UI_COLOR_LOGO_W / (float)UI_COLOR_ATLAS_W,
+                    (float)(UI_COLOR_LOGO_Y + UI_COLOR_LOGO_H) / (float)UI_COLOR_ATLAS_H,
                     tint, tint, tint, tint, 2);
 }
 
 VOID Ui_DrawColorLogo(float x, float y, float size, DWORD tint) {
-    push_quad4_mode(x, y, size, size,
-                    0.0f, (float)(UI_COLOR_SPRITE_S + UI_COLOR_PAD_H) / (float)UI_COLOR_ATLAS_H,
-                    (float)UI_COLOR_LOGO_S / (float)UI_COLOR_ATLAS_W, 1.0f,
-                    tint, tint, tint, tint, 2);
+    float h = size * ((float)UI_COLOR_LOGO_H / (float)UI_COLOR_LOGO_W);
+    Ui_DrawColorLogoRect(x, y + (size - h) * 0.5f, size, h, tint);
 }
 
 VOID Ui_DrawXboxBtn(float x, float y, float size, const char* label, DWORD faceCol) {
@@ -593,6 +607,12 @@ VOID Ui_DrawXboxBtn(float x, float y, float size, const char* label, DWORD faceC
         if (label[0] == 'B' && label[1] == '\0') { Ui_DrawColorSprite(UI_SPRITE_B, x, y, size, tint); return; }
         if (label[0] == 'X' && label[1] == '\0') { Ui_DrawColorSprite(UI_SPRITE_X, x, y, size, tint); return; }
         if (label[0] == 'Y' && label[1] == '\0') { Ui_DrawColorSprite(UI_SPRITE_Y, x, y, size, tint); return; }
+        if (strcmp(label, "LB") == 0)    { Ui_DrawColorSprite(UI_SPRITE_LB,   x, y, size, tint); return; }
+        if (strcmp(label, "RB") == 0)    { Ui_DrawColorSprite(UI_SPRITE_RB,   x, y, size, tint); return; }
+        if (strcmp(label, "ORB") == 0 || strcmp(label, "GUIDE") == 0) {
+            Ui_DrawColorSprite(UI_SPRITE_ORB, x, y, size, tint); return;
+        }
+        if (strcmp(label, "DPAD") == 0)  { Ui_DrawColorSprite(UI_SPRITE_DPAD, x, y, size, tint); return; }
     }
     Ui_DrawColorSprite(UI_SPRITE_A, x, y, size, tint);
 }
