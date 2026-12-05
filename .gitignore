@@ -17,8 +17,8 @@ bt360.log
 *.new
 backups/
 refs/
-logs/
-screenshots/
+/logs/
+/screenshots/
 
 # IDE / OS
 .vs/
