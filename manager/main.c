@@ -1553,6 +1553,7 @@ static VOID pref_audio_cycle(int dir) {
  * Aurora shows it the next time it starts. */
 static const DWORD g_auroraOldArt[] = { /* every art version shipped before; add the current ones when art changes */
     0x5D523BE1u, 0x4FFECF8Du, 0xAEC3799Cu, 0xE5818A12u,
+    0x45E75B4Au, 0x3324DAA7u, /* v3.2.0-v3.2.7 cover (GC) and background (BK) */
 };
 
 static DWORD fnv1a(DWORD h, const unsigned char* p, DWORD n) {
