@@ -391,8 +391,8 @@ static VOID apply_usbd_sec_patch(HANDLE hKrnl) {
  */
 typedef DWORD (*FN_XINPUTD_ANY)(DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD, DWORD);
 
-/* Only the exports that ever received the virtual context in the logs: guarding all 24 made the console's
- * own wireless pad blink its ring now and then (a detoured export misbehaves for real pads too) */
+/* Only the exports that ever received the virtual context in the logs (the 360 pad ring blink once blamed on
+ * guarding all 24 also happens with the plugin disabled: it is not ours) */
 static const WORD g_guardOrd[] = { 485u, 487u, 488u, 492u, 646u };
 #define BT_GUARD_COUNT (sizeof(g_guardOrd) / sizeof(g_guardOrd[0]))
 static BT_DETOUR      g_guardDetour[BT_GUARD_COUNT];
