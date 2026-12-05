@@ -3,17 +3,17 @@
 </p>
 
 <p align="center">
-  <a href="README.md">Español</a> · <strong>English</strong>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" /><br /><strong>⬇️ Download the latest version (console-ready ZIP)</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest">
-    <img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Download%20Blue360&color=1F7AE0&style=for-the-badge" alt="Download Blue360" />
-  </a>
-  <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%7C%20JTAG%20%7C%20ABadAvatar-7CC21E?style=for-the-badge" alt="Xbox 360 RGH JTAG ABadAvatar" />
-  <a href="LICENSE.md">
-    <img src="https://img.shields.io/badge/License-MIT%20%2F%20Non--Commercial-2B3137?style=for-the-badge" alt="License" />
-  </a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Download&style=flat-square&labelColor=30363d&color=4b6a88" alt="Download Blue360" /></a>
+  <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%C2%B7%20JTAG%20%C2%B7%20ABadAvatar-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG ABadAvatar" />
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT%20%C2%B7%20non--commercial-57606a?style=flat-square&labelColor=30363d" alt="License" /></a>
+</p>
+
+<p align="center">
+  <a href="README.md">Español</a> · <strong>English</strong>
 </p>
 
 # Blue360
