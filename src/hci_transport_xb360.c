@@ -341,7 +341,7 @@ static VOID PumpTxOnCpu2(VOID) {
 
 /* One-shot USB reset of a Motorola PC850 whose HCI init stalled at boot (PR #1) */
 static volatile BOOL g_deviceResetRequested = FALSE;
-static BOOL          g_motorolaBootResetDone = FALSE;
+static BOOL          g_stuckBootResetDone = FALSE;
 static PVOID         g_deviceResetNode       = NULL;
 static ULONG         g_deviceResetGeneration = 0;
 
@@ -1240,9 +1240,9 @@ VOID BtUsb_LogStuckTransfers(VOID) {
     }
 }
 
-BOOL BtUsb_RecoverMotorolaBoot(VOID) {
-    if (g_motorolaBootResetDone || !g_usb.ready || g_usb.vid != 0x22B8u || g_usb.pid != 0x0850u) return FALSE;
-    g_motorolaBootResetDone = TRUE; /* once per boot: a dongle that still fails stays off instead of looping */
+BOOL BtUsb_RecoverStuckBoot(VOID) {
+    if (g_stuckBootResetDone || !g_usb.ready) return FALSE;
+    g_stuckBootResetDone = TRUE; /* once per boot: a dongle that still fails stays off instead of looping */
     g_deviceResetNode       = g_usb.device;
     g_deviceResetGeneration = g_usb.attachGen;
     g_deviceResetRequested  = TRUE;

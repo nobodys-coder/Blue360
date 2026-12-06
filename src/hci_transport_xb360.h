@@ -19,7 +19,7 @@ const hci_transport_t* BtUsb_GetTransport(VOID);
 BOOL BtUsb_IsDongleReady(VOID);
 VOID BtUsb_LogStuckTransfers(VOID); /* H1 diagnostics */
 ULONG BtUsb_GetAttachGeneration(VOID);
-BOOL BtUsb_RecoverMotorolaBoot(VOID); /* one USB reset of a PC850 stuck in HCI init; TRUE if requested */
+BOOL BtUsb_RecoverStuckBoot(VOID); /* one USB reset per boot of an adapter stuck in HCI init; TRUE if requested */
 VOID BtUsb_GetDongleInfo(USHORT* vid, USHORT* pid, USHORT* rev, BYTE* epInt, BYTE* epBulkIn, BYTE* epBulkOut);
 /* Last rejected adapter-like USB device and when the last BT dongle matched (ticks, 0 = never) */
 VOID BtUsb_GetDiagInfo(USHORT* skipVid, USHORT* skipPid, BYTE skipCls[4], DWORD* skipTick, DWORD* matchTick);

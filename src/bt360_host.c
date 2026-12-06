@@ -63,6 +63,7 @@ typedef struct _BT_ACTIVE_PAD {
     uint8_t          switchInitStage; /* Switch Pro init: 0=mode, 1=rumble, 2=LED, 3=done */
     DWORD            switchInitTick;
     BOOL             initReportSent;
+    DWORD            initTick;        /* DS4/DualSense: last init attempt (retry, then LED/mode report without a reply) */
     BOOL             descriptorReady;
     BOOL             ds3LedSent;
     BOOL             firstReportLogged;
@@ -890,14 +891,16 @@ static VOID send_classic_pad_init(BT_ACTIVE_PAD* pad) {
         return;
     }
 
-    if (pad->padType == BT_PAD_DUALSENSE) {
-        pad->initReportSent = TRUE;
-        BtLog_Printf("BT360: DualSense -> solicitando Feature Report 0x05 (modo reporte 0x31)...");
-        hid_host_send_get_report(pad->hidCid, HID_REPORT_TYPE_FEATURE, 0x05u);
-    } else if (pad->padType == BT_PAD_DS4) {
-        pad->initReportSent = TRUE;
-        BtLog_Printf("BT360: DualShock 4 -> solicitando Feature Report 0x02 (modo reporte 0x11)...");
-        hid_host_send_get_report(pad->hidCid, HID_REPORT_TYPE_FEATURE, 0x02u);
+    if (pad->padType == BT_PAD_DUALSENSE || pad->padType == BT_PAD_DS4) {
+        BOOL    ds = (pad->padType == BT_PAD_DUALSENSE);
+        uint8_t st;
+        pad->initTick = GetTickCount() | 1u;
+        st = hid_host_send_get_report(pad->hidCid, HID_REPORT_TYPE_FEATURE, ds ? 0x05u : 0x02u);
+        /* a busy stack refuses it: BtHost_TickPassive retries instead of leaving the pad in basic mode */
+        pad->initReportSent = (st == ERROR_CODE_SUCCESS);
+        BtLog_Printf("BT360: %s -> solicitando Feature Report 0x%02X (modo reporte 0x%02X)%s",
+                     ds ? "DualSense" : "DualShock 4", ds ? 0x05u : 0x02u, ds ? 0x31u : 0x11u,
+                     pad->initReportSent ? "..." : " -> pila ocupada, se reintenta");
     } else if (pad->padType == BT_PAD_SWITCH_PRO) {
         uint8_t modeArg = 0x30u;
         uint16_t len = BtHid_BuildSwitchProSubcmd(g_outReportBuf, sizeof(g_outReportBuf),
@@ -2213,6 +2216,28 @@ static VOID pump_rumble_feedback(VOID) {
         if (!g_activePads[i].inUse || g_activePads[i].xinputSlot < 0) {
             continue;
         }
+        /* DS4/DualSense: retry a refused Feature request; with no reply after 1 s (clones, or a rumble write that
+         * replaced the pending request) send the LED/mode report anyway, as Linux does for pads that never answer.
+         * User report: a DS4 left in basic 0x01 mode dropped every 10-30 s. */
+        if (!g_activePads[i].isBle && g_activePads[i].hidCid != 0 && g_activePads[i].descriptorReady &&
+            !g_activePads[i].ds3LedSent &&
+            (g_activePads[i].padType == BT_PAD_DS4 || g_activePads[i].padType == BT_PAD_DUALSENSE)) {
+            DWORD nowI = GetTickCount();
+            if (!g_activePads[i].initReportSent) {
+                if (nowI - g_activePads[i].initTick >= 500u) send_classic_pad_init(&g_activePads[i]);
+            } else if (nowI - g_activePads[i].initTick >= 1000u) {
+                uint8_t  pIdx = (g_activePads[i].userIndex < 4u) ? g_activePads[i].userIndex : 0u;
+                uint16_t lenI = (g_activePads[i].padType == BT_PAD_DS4)
+                              ? BtHid_BuildDs4Rumble(g_outReportBuf, sizeof(g_outReportBuf), pIdx, 0u, 0u)
+                              : BtHid_BuildDualSenseRumble(g_outReportBuf, sizeof(g_outReportBuf), pIdx, 0u, 0u);
+                if (lenI > 1u && hid_host_send_report(g_activePads[i].hidCid, g_outReportBuf[0], &g_outReportBuf[1],
+                                                      (uint8_t)(lenI - 1u)) == ERROR_CODE_SUCCESS) {
+                    g_activePads[i].ds3LedSent = TRUE;
+                    BtLog_Printf("BT360: %s sin respuesta al Feature Report -> LED/modo enviado directo.",
+                                 BtHid_PadTypeName(g_activePads[i].padType));
+                }
+            }
+        }
         if (!g_activePads[i].isBle && g_activePads[i].hidCid != 0 &&
             g_activePads[i].padType == BT_PAD_SWITCH_PRO &&
             g_activePads[i].switchInitStage != 0u && g_activePads[i].switchInitStage < 3u) {
@@ -2444,9 +2469,9 @@ VOID BtHost_TickPassive(VOID) {
         hci_send_cmd(&bt360_hci_write_conn_accept_timeout, 0x7D00u); /* 20.0 s Connection Accept Timeout (BlueRetro) */
     }
     if (g_btstackPoweredOn && !g_btstackWorking) {
-        /* 3 = PC850 stuck in HCI init (only the legacy flag returns it): one USB reset, re-attach restarts BTstack */
-        if (bt360_hci_watchdog_tick(GetTickCount()) == 3 && BtUsb_RecoverMotorolaBoot()) {
-            BtLog_Printf("HCI COMPAT: PC850 atascado iniciando -> reinicio USB del adaptador (una vez).");
+        /* 3 = adapter stuck in HCI init: one USB reset per boot, re-attach restarts BTstack */
+        if (bt360_hci_watchdog_tick(GetTickCount()) == 3 && BtUsb_RecoverStuckBoot()) {
+            BtLog_Printf("HCI COMPAT: adaptador atascado iniciando -> reinicio USB del adaptador (una vez).");
         }
     }
     if (g_btstackWorking) {

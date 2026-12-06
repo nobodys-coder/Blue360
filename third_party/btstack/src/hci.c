@@ -12117,19 +12117,27 @@ extern "C" int bt360_hci_watchdog_tick(uint32_t now_ms) {
         }
         return 0;
     }
-    /* Any other dongle: it answered Reset but init froze on one step for 5 s (lost or stale Command
-     * Complete) -> restart init from HCI Reset, at most twice per power-on */
+    /* Any other dongle: init froze on one step for 5 s (lost or stale Command Complete) -> restart init
+     * from HCI Reset, at most twice per power-on; then, or after 15 s with no answer to Reset at all
+     * (Reset has its own resend timer), 3 asks the host once for a USB reset */
     if (hci_stack != NULL && hci_stack->state == HCI_STATE_INITIALIZING) {
-        static int init_restarts = 0;
-        if (init_since_ms == 0) init_restarts = 0;
-        if (hci_stack->substate == HCI_INIT_W4_SEND_RESET || init_substate != (int)hci_stack->substate) {
+        static int init_restarts = 0, usb_asked = 0;
+        int in_reset = (hci_stack->substate == HCI_INIT_W4_SEND_RESET);
+        if (init_since_ms == 0) { init_restarts = 0; usb_asked = 0; }
+        if (init_since_ms == 0 || init_substate != (int)hci_stack->substate) {
             init_since_ms = (now_ms != 0) ? now_ms : 1;
             init_substate = (int)hci_stack->substate;
-        } else if ((int32_t)(now_ms - init_since_ms) >= 5000 && init_restarts < 2) {
+        } else if ((int32_t)(now_ms - init_since_ms) >= (in_reset ? 15000 : 5000)) {
+            init_since_ms = (now_ms != 0) ? now_ms : 1;
+            if (in_reset || init_restarts >= 2) {
+                if (usb_asked) return 0;
+                usb_asked = 1;
+                log_error("BT360 COMPAT: init still stuck at substate %d -> USB reset", init_substate);
+                return 3;
+            }
             init_restarts++;
             log_error("BT360 COMPAT: init stuck at substate %d opcode %04x -> HCI Reset again (%d/2)",
                       init_substate, hci_stack->last_cmd_opcode, init_restarts);
-            init_since_ms = (now_ms != 0) ? now_ms : 1;
             btstack_run_loop_remove_timer(&hci_stack->timeout);
             hci_stack->substate = HCI_INIT_SEND_RESET;
             hci_stack->num_cmd_packets = 1;
