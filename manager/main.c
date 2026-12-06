@@ -1639,8 +1639,10 @@ static VOID aurora_art_install(VOID) {
 
 /* --- Diagnostic report sent over the internet (Options > Send report) --- */
 #define REPORT_LOG_TAIL 40960L
-static char g_report[REPORT_LOG_TAIL + 2048];
+#define REPORT_LOG_HEAD 8192L  /* start of the last session (adapter match, HCI init): the tail often misses it */
+static char g_report[REPORT_LOG_TAIL + REPORT_LOG_HEAD + 2048];
 static int  g_repUi = 0; /* 0 none, 1 asking consent, 2 sending/result */
+static DWORD g_repSentTick = 0;
 
 /* Appends src[0..n) to dst at *pos, hiding what could identify people nearby: the last three bytes of
  * every MAC (the first three only name the manufacturer) and every 'quoted' device name. */
@@ -1673,12 +1675,26 @@ static VOID report_append_redacted(const char* src, size_t n, char* dst, size_t*
     dst[*pos] = '\0';
 }
 
-/* Builds g_report: a "key: value" header the server indexes, a blank line, then the plugin log tail. */
+/* Same rule as the plugin's usb_rejected: wireless (E0) or vendor (FF) class and not an Xbox-protocol pad
+ * (FF/5D, FF/47). A USB stick (If=08) or a keyboard is not an adapter. s = "VID=.. PID=.. Dev=../../.. If=../../.." */
+static BOOL report_skip_is_adapter(const char* s) {
+    const char* d = strstr(s, "Dev=");
+    const char* i = strstr(s, "If=");
+    if (i == NULL || strlen(i) < 8u) return FALSE;
+    if (strncmp(i + 6, "5D", 2) == 0 || strncmp(i + 6, "47", 2) == 0) return FALSE;
+    return strncmp(i + 3, "E0", 2) == 0 || strncmp(i + 3, "FF", 2) == 0 ||
+           (d != NULL && (strncmp(d + 4, "E0", 2) == 0 || strncmp(d + 4, "FF", 2) == 0));
+}
+
+/* Builds g_report: a "key: value" header the server indexes, a blank line, the start of the last plugin
+ * session (when the tail does not reach it), then the plugin log tail. */
 static DWORD report_build(VOID) {
     static char tail[REPORT_LOG_TAIL + 1];
+    static char head[REPORT_LOG_HEAD + 1];
     char dongle[128] = "no detectado";
     char line[512];
-    size_t pos = 0, n = 0;
+    size_t pos = 0, n = 0, h = 0;
+    long at = 0, session = -1, tailStart = 0;
     FILE* fp = fopen("Hdd1:\\bt360.log", "rb");
 
     if (fp != NULL) {
@@ -1686,16 +1702,31 @@ static DWORD report_build(VOID) {
         while (fgets(line, sizeof(line), fp) != NULL) {
             const char* m = strstr(line, "USB MATCH: Dongle BT ");
             const char* s = strstr(line, "USB SKIP: ");
+            if (strstr(line, "System Plugin v") != NULL) session = at;
             if (m != NULL)      _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "%s", m + 21);
-            else if (s != NULL) _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "no compatible %s", s + 10);
+            else if (s != NULL && report_skip_is_adapter(s + 10))
+                _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "no compatible %s", s + 10);
             dongle[strcspn(dongle, "\r\n")] = '\0';
+            at = ftell(fp);
         }
-        if (fseek(fp, 0, SEEK_END) == 0 && ftell(fp) > REPORT_LOG_TAIL) fseek(fp, -REPORT_LOG_TAIL, SEEK_END);
-        else fseek(fp, 0, SEEK_SET);
-        n = fread(tail, 1, REPORT_LOG_TAIL, fp);
+        tailStart = (at > REPORT_LOG_TAIL) ? at - REPORT_LOG_TAIL : 0;
+        if (session >= 0 && session < tailStart && fseek(fp, session, SEEK_SET) == 0) {
+            h = fread(head, 1, (size_t)((tailStart - session < REPORT_LOG_HEAD) ? tailStart - session : REPORT_LOG_HEAD), fp);
+        }
+        if (fseek(fp, tailStart, SEEK_SET) == 0) n = fread(tail, 1, REPORT_LOG_TAIL, fp);
         fclose(fp);
     }
+    head[h] = '\0';
     tail[n] = '\0';
+    if (h == (size_t)REPORT_LOG_HEAD) { /* end the head on a whole line */
+        char* nl = strrchr(head, '\n');
+        if (nl != NULL) nl[1] = '\0';
+    }
+    if (strcmp(dongle, "no detectado") == 0 && g_ipc.loaded && g_status.dongleReady) {
+        /* the boot lines can be missing from the log (ring full before the HDD mounted): ask the plugin */
+        _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "VID=%04X PID=%04X REV=%04X (plugin)",
+                    (unsigned)g_status.dongleVid, (unsigned)g_status.donglePid, (unsigned)g_status.dongleRev);
+    }
     _snprintf_s(g_report, sizeof(g_report), _TRUNCATE,
                 "Blue360 report\nversion: %s\ndongle: %s\nplugin: %s\nadapter_ready: %s\nstack_working: %s\n"
                 "usb_rejected: %04X:%04X class %02X/%02X/%02X/%02X\nhci_manufacturer: %u\npaired: %lu\nlang: %d\n\n",
@@ -1708,9 +1739,13 @@ static DWORD report_build(VOID) {
                 (unsigned)g_usbDiag.hciManufacturer,
                 (unsigned long)g_status.pairedCount, g_langSetting);
     pos = strlen(g_report);
+    if (head[0] != '\0') {
+        report_append_redacted(head, strlen(head), g_report, &pos, sizeof(g_report));
+        report_append_redacted("[...]\n", 6u, g_report, &pos, sizeof(g_report));
+    }
     {
         const char* start = tail;
-        if (n == (size_t)REPORT_LOG_TAIL) { /* cut in the middle of a line: start at the next one */
+        if (tailStart > 0) { /* cut in the middle of a line: start at the next one */
             const char* nl = strchr(tail, '\n');
             if (nl != NULL) start = nl + 1;
         }
@@ -1731,10 +1766,16 @@ static VOID report_modal_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* 
             play_sfx(SFX_BACK);
         }
     } else if (Upd_ReportState() != REP_SENDING && (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B))) {
-        Upd_ReportReset();
+        if (Upd_ReportState() == REP_SENT) g_repSentTick = GetTickCount() | 1u; /* keep its number for report_open */
+        else Upd_ReportReset();
         g_repUi = 0;
         play_sfx(SFX_CONFIRM);
     }
+}
+
+/* Users pressed Send twice in a row (two copies of the same log): within 10 minutes show the number again */
+static VOID report_open(VOID) {
+    g_repUi = (Upd_ReportState() == REP_SENT && GetTickCount() - g_repSentTick < 600000u) ? 2 : 1;
 }
 
 static VOID draw_report_modal(VOID) {
@@ -2061,7 +2102,7 @@ static VOID wizard_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) 
     } else if (g_wiz == WIZ_OK) {
         if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B)) { play_sfx(SFX_CONFIRM); wiz_finish(); }
     } else if (g_wiz == WIZ_FAIL) {
-        if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); wiz_finish(); g_repUi = 1; }
+        if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); wiz_finish(); report_open(); }
         else if (pressed & XINPUT_GAMEPAD_X) { play_sfx(SFX_CONFIRM); wiz_dongle_start(TRUE); }
         else if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
     }
@@ -2609,7 +2650,7 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
             log_copy_start();
             play_sfx(SFX_CONFIRM);
         } else if (cur == OI_REPORT && (pressed & XINPUT_GAMEPAD_A)) {
-            g_repUi = 1;
+            report_open();
             play_sfx(SFX_CONFIRM);
         } else if (cur == OI_GUIDE && (pressed & XINPUT_GAMEPAD_A)) {
             wiz_goto(WIZ_WELCOME);
