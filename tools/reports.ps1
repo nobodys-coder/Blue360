@@ -30,6 +30,15 @@ function Save-Report($r) {
 }
 
 if ($Login) { Invoke-Wrangler @("login"); return }
-if ($Id) { $f = Save-Report (Invoke-Sql "SELECT id, created, country, body FROM reports WHERE id = $Id")[0]; $f; Start-Process notepad $f; return }
+if ($Id) {
+    $r = (Invoke-Sql "SELECT id, created, country, body FROM reports WHERE id = $Id")[0]
+    $f = Save-Report $r; $f
+    # "Enviar mi mando": que campo HID mueve cada boton y si Blue360 ya lo mapea bien
+    if ($r.body -match "^Blue360 report\r?\nkind: controller") { python (Join-Path $PSScriptRoot "padreport.py") $f }
+    Start-Process notepad $f; return
+}
 if ($All) { Invoke-Sql "SELECT id, created, country, body FROM reports ORDER BY id" | ForEach-Object { Save-Report $_ }; return }
-Invoke-Sql "SELECT id, substr(created,1,16) AS fecha, country AS pais, version, dongle, status, length(body) AS bytes FROM reports ORDER BY id DESC LIMIT $Limit" | Format-Table -AutoSize
+# Los reportes de mando no tienen dongle: se muestra el nombre del mando (linea "pad:")
+$isPad = "substr(body,1,40) LIKE 'Blue360 report' || char(10) || 'kind: controller%'"
+$pad = "substr(body, instr(body, char(10)||'pad: ')+6, instr(substr(body, instr(body, char(10)||'pad: ')+6), char(10))-1)"
+Invoke-Sql "SELECT id, substr(created,1,16) AS fecha, country AS pais, CASE WHEN $isPad THEN 'mando' ELSE 'diag' END AS tipo, version, CASE WHEN $isPad THEN $pad ELSE dongle END AS dongle, status, length(body) AS bytes FROM reports ORDER BY id DESC LIMIT $Limit" | Format-Table -AutoSize
