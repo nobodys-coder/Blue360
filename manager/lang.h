@@ -123,7 +123,7 @@
     X(S_NO_PAD,           "Sin control conectado", "No controller connected", "Nenhum controle conectado") \
     X(S_TAG_CABLE,        "Cable", "Wired", "Cabo") \
     X(S_AVAILABLE,        "Disponible", "Available", "Disponível") \
-    X(S_PADS_HINT,        "Presiona A para probar la vibración  •  Presiona X para probar los botones", "Press A to test vibration  •  Press X to test the buttons", "Pressione A para testar a vibração  •  Pressione X para testar os botões") \
+    X(S_PADS_HINT,        "A: probar vibración  •  X: probar botones  •  Y: enviarnos tu mando si un botón no funciona", "A: test vibration  •  X: test buttons  •  Y: send us your controller if a button does not work", "A: testar vibração  •  X: testar botões  •  Y: enviar seu controle se um botão não funciona") \
     X(S_TEST_RUMBLE,      "Probar vibración", "Test vibration", "Testar vibração") \
     X(S_TEST_BUTTONS,     "Probar botones", "Test buttons", "Testar botões") \
     X(S_T_RUMBLE,         "Vibración de prueba enviada", "Test vibration sent", "Vibração de teste enviada") \
@@ -207,6 +207,18 @@
     X(S_REP_SENT_FMT,     "¡Gracias! Reporte enviado.\nSu número es #%s: menciónalo si\nnos escribes en GitHub.", "Thank you! Report sent.\nIts number is #%s: mention it if\nyou write to us on GitHub.", "Obrigado! Relatório enviado.\nO número é #%s: mencione-o se\nnos escrever no GitHub.") \
     X(S_REP_FAIL,         "No se pudo enviar. Revisa que la consola\ntenga internet e inténtalo de nuevo, o usa\n\"Copiar registro de errores a USB\".", "Could not send it. Check that the console\nis online and try again, or use\n\"Copy error log to USB\".", "Não foi possível enviar. Verifique se o console\ntem internet e tente de novo, ou use\n\"Copiar registro de erros para USB\".") \
     X(S_OPT_REPORT_SHORT, "Enviar reporte", "Send report", "Enviar relatório") \
+    X(S_SNAP_SHORT,       "Enviar mando", "Send controller", "Enviar controle") \
+    X(S_SNAP_TITLE_FMT,   "Enviar mi mando  (%d de %d)", "Send my controller  (%d of %d)", "Enviar meu controle  (%d de %d)") \
+    X(S_SNAP_INTRO,       "Vamos a registrar qué envía tu mando con cada\nbotón para darle mejor soporte (por ejemplo,\nque su botón de inicio funcione como Guía).\nSuelta todo y pulsa A para empezar.", "We will record what your controller sends for\neach button so we can support it better (for\nexample, make its home button work as Guide).\nRelease everything and press A to start.", "Vamos registrar o que seu controle envia em\ncada botão para dar melhor suporte (por exemplo,\nfazer o botão home funcionar como Guia).\nSolte tudo e pressione A para começar.") \
+    X(S_SNAP_RELEASE,     "Suelta todos los botones y los sticks...", "Release all buttons and sticks...", "Solte todos os botões e analógicos...") \
+    X(S_SNAP_PRESS,       "Pulsa y mantén en ese mando:", "Press and hold on that controller:", "Pressione e segure nesse controle:") \
+    X(S_SNAP_SKIP_FMT,    "Si tu mando no tiene este botón, espera %u s", "If your controller lacks this button, wait %u s", "Se o controle não tem este botão, espere %u s") \
+    X(S_SNAP_LS_X,        "Stick izquierdo a la derecha", "Left stick to the right", "Analógico esquerdo para a direita") \
+    X(S_SNAP_LS_Y,        "Stick izquierdo hacia abajo", "Left stick down", "Analógico esquerdo para baixo") \
+    X(S_SNAP_RS_X,        "Stick derecho a la derecha", "Right stick to the right", "Analógico direito para a direita") \
+    X(S_SNAP_RS_Y,        "Stick derecho hacia abajo", "Right stick down", "Analógico direito para baixo") \
+    X(S_SNAP_DONE_FMT,    "Listo: %d de %d botones detectados.\nSe enviará el nombre del mando, su descriptor\nHID y lo que cambia con cada botón. La\ndirección Bluetooth se oculta. ¿Enviar?", "Done: %d of %d buttons detected.\nThis sends the controller name, its HID\ndescriptor and what changes with each button.\nThe Bluetooth address is hidden. Send?", "Pronto: %d de %d botões detectados.\nSerá enviado o nome do controle, seu descritor\nHID e o que muda em cada botão. O endereço\nBluetooth fica oculto. Enviar?") \
+    X(S_SNAP_RESTART,     "Reinicia la consola para usar esta función", "Restart the console to use this feature", "Reinicie o console para usar esta função") \
     X(S_OPT_G_GENERAL,    "Idioma y sonidos", "Language and sounds", "Idioma e sons") \
     X(S_OPT_G_AUDIO,      "Audífonos", "Headphones", "Fones de ouvido") \
     X(S_OPT_G_HELP,       "Ayuda y soporte", "Help and support", "Ajuda e suporte") \

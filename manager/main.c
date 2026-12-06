@@ -1,6 +1,7 @@
 #include <xtl.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
@@ -43,6 +44,7 @@ typedef BOOL  (*PFN_SET_MUTE)(BOOL);
 typedef BOOL  (*PFN_SET_CAPTURE)(BOOL);
 typedef BOOL  (*PFN_PLAY_TONE)(VOID);
 typedef BOOL  (*PFN_GET_USB_DIAG)(BT360_IPC_USB_DIAG*);
+typedef BOOL  (*PFN_GET_RAW_CAPTURE)(DWORD, BT360_IPC_RAW_CAPTURE*);
 
 typedef struct _BT360_IPC_API {
     BOOL                 loaded;
@@ -71,6 +73,7 @@ typedef struct _BT360_IPC_API {
     PFN_SET_CAPTURE      SetAudioCapture;
     PFN_PLAY_TONE        PlayTestTone;
     PFN_GET_USB_DIAG     GetUsbDiag;   /* NULL on plugins older than v3.2.5 */
+    PFN_GET_RAW_CAPTURE  GetRawCapture; /* NULL on plugins older than v3.3.0 */
 } BT360_IPC_API;
 
 static BT360_IPC_API g_ipc;
@@ -564,6 +567,7 @@ static BOOL resolve_ipc(VOID) {
     XexGetProcedureAddress(hMod, BT360_ORD_SET_AUDIO_CAPTURE,   (PVOID*)&g_ipc.SetAudioCapture);
     XexGetProcedureAddress(hMod, BT360_ORD_PLAY_TEST_TONE,      (PVOID*)&g_ipc.PlayTestTone);
     XexGetProcedureAddress(hMod, BT360_ORD_GET_USB_DIAG,        (PVOID*)&g_ipc.GetUsbDiag);
+    XexGetProcedureAddress(hMod, BT360_ORD_GET_RAW_CAPTURE,     (PVOID*)&g_ipc.GetRawCapture);
 
     g_ipc.loaded = (g_ipc.GetStatus != NULL) ? TRUE : FALSE;
     return g_ipc.loaded;
@@ -1122,7 +1126,7 @@ static VOID draw_screen_pads(VOID) {
     int i;
     float ox = g_slideAnim;
     float px = PANEL_X + ox;
-    LEGEND_ITEM leg[3];
+    LEGEND_ITEM leg[4];
 
     draw_system_shell(L(S_ROOT_LBL_2));
     draw_full_container(ox);
@@ -1159,8 +1163,9 @@ static VOID draw_screen_pads(VOID) {
 
     leg[0].kind = LEG_A; leg[0].key = "A"; leg[0].label = L(S_TEST_RUMBLE);
     leg[1].kind = LEG_X; leg[1].key = "X"; leg[1].label = L(S_TEST_BUTTONS);
-    leg[2].kind = LEG_B; leg[2].key = "B"; leg[2].label = L(S_BACK);
-    draw_legend(leg, 3);
+    leg[2].kind = LEG_Y; leg[2].key = "Y"; leg[2].label = L(S_SNAP_SHORT);
+    leg[3].kind = LEG_B; leg[3].key = "B"; leg[3].label = L(S_BACK);
+    draw_legend(leg, 4);
 }
 
 /* --- SCREEN 4: Asignación de botones --- */
@@ -1776,6 +1781,275 @@ static VOID report_modal_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* 
 /* Users pressed Send twice in a row (two copies of the same log): within 10 minutes show the number again */
 static VOID report_open(VOID) {
     g_repUi = (Upd_ReportState() == REP_SENT && GetTickCount() - g_repSentTick < 600000u) ? 2 : 1;
+}
+
+/* --- "Send my controller" (Pads > Y): records which raw HID bytes each button changes and sends it as a
+ * "kind: controller" report, so pads the generic parser misreads (GameSir, Ipega...) get a proper mapping --- */
+#define PC_STEPS     21
+#define PC_BASE_MS   2500u  /* "release everything": the last 1.5 s are sampled as the rest state */
+#define PC_PRESS_MS  6000u  /* no change by then: the pad lacks that button */
+#define PC_SETTLE_MS 150u
+typedef enum { PC_NONE = 0, PC_INTRO, PC_BASE, PC_PRESS, PC_RELEASE, PC_CONFIRM } PC_PHASE;
+static const uint8_t g_pcIn[17] = { BT360_IN_A, BT360_IN_B, BT360_IN_X, BT360_IN_Y, BT360_IN_LB, BT360_IN_RB,
+    BT360_IN_LT, BT360_IN_RT, BT360_IN_BACK, BT360_IN_START, BT360_IN_LTHUMB, BT360_IN_RTHUMB, BT360_IN_DPAD_UP,
+    BT360_IN_DPAD_DOWN, BT360_IN_DPAD_LEFT, BT360_IN_DPAD_RIGHT, BT360_IN_GUIDE };
+static const char* const g_pcKey[PC_STEPS] = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "BACK", "START", "LS",
+    "RS", "UP", "DOWN", "LEFT", "RIGHT", "GUIDE", "LS_RIGHT", "LS_DOWN", "RS_RIGHT", "RS_DOWN" };
+static PC_PHASE g_pc = PC_NONE;
+static int      g_pcPort = 0, g_pcStep = 0, g_pcFound = 0;
+static DWORD    g_pcTick = 0, g_pcHitTick = 0;
+static BT360_IPC_RAW_CAPTURE g_pcCap;
+static uint8_t  g_pcSeen[BT360_CAP_REPORTS];
+static uint8_t  g_pcMin[BT360_CAP_REPORTS][BT360_CAP_REPORT_MAX];
+static uint8_t  g_pcMax[BT360_CAP_REPORTS][BT360_CAP_REPORT_MAX];
+static char     g_pcLine[PC_STEPS][200];
+
+static const char* pc_label(int step) {
+    return (step < 17) ? input_name(g_pcIn[step]) : L(S_SNAP_LS_X + (step - 17));
+}
+
+static VOID pc_start(int port) {
+    memset(g_pcSeen, 0, sizeof(g_pcSeen));
+    memset(g_pcMin, 0, sizeof(g_pcMin));
+    memset(g_pcMax, 0, sizeof(g_pcMax));
+    memset(g_pcLine, 0, sizeof(g_pcLine));
+    g_pcPort = port;
+    g_pcStep = 0;
+    g_pcFound = 0;
+    g_pcTick = GetTickCount();
+    g_pc = PC_INTRO;
+}
+
+static BOOL pc_poll(VOID) {
+    return g_ipc.GetRawCapture != NULL && g_ipc.GetRawCapture((DWORD)g_pcPort, &g_pcCap) &&
+           g_pcCap.structSize >= sizeof(g_pcCap);
+}
+
+static VOID pc_sample_rest(VOID) {
+    int i, k;
+    for (i = 0; i < (int)BT360_CAP_REPORTS; i++) {
+        const BT360_IPC_RAW_REPORT* e = &g_pcCap.reports[i];
+        if (!e->used) continue;
+        for (k = 0; k < (int)e->len; k++) {
+            if (!g_pcSeen[i] || e->data[k] < g_pcMin[i][k]) g_pcMin[i][k] = e->data[k];
+            if (!g_pcSeen[i] || e->data[k] > g_pcMax[i][k]) g_pcMax[i][k] = e->data[k];
+        }
+        g_pcSeen[i] = 1u;
+    }
+}
+
+/* Counts the bytes now outside their rest range and, with out, lists them as " id=0x07 b6:00>10".
+ * Noisy bytes (gyro, timers) are ignored; a report ID first seen on a press is compared with all zeros. */
+static int pc_changes(char* out, size_t cap) {
+    int i, k, n = 0;
+    if (out != NULL) out[0] = '\0';
+    for (i = 0; i < (int)BT360_CAP_REPORTS; i++) {
+        const BT360_IPC_RAW_REPORT* e = &g_pcCap.reports[i];
+        int listed = 0;
+        if (!e->used) continue;
+        for (k = 0; k < (int)e->len; k++) {
+            int v  = e->data[k];
+            int lo = g_pcSeen[i] ? g_pcMin[i][k] : ((k == 0 && g_pcCap.hasReportIds) ? v : 0);
+            int hi = g_pcSeen[i] ? g_pcMax[i][k] : lo;
+            int margin = (hi == lo) ? 0 : 8;
+            if (hi - lo > 40 || (v >= lo - margin && v <= hi + margin)) continue;
+            n++;
+            if (out != NULL && listed < 8) {
+                size_t pos = strlen(out);
+                if (listed == 0) {
+                    _snprintf_s(out + pos, cap - pos, _TRUNCATE, " id=0x%02X",
+                                g_pcCap.hasReportIds ? (unsigned)e->data[0] : 0u);
+                    pos = strlen(out);
+                }
+                _snprintf_s(out + pos, cap - pos, _TRUNCATE, " b%d:%02X>%02X", k, (unsigned)lo, (unsigned)v);
+                listed++;
+            }
+        }
+    }
+    return n;
+}
+
+static VOID pc_record(VOID) {
+    char diff[150];
+    XINPUT_GAMEPAD raw;
+    memset(&raw, 0, sizeof(raw));
+    pc_changes(diff, sizeof(diff));
+    if (g_ipc.GetRawPortState != NULL) g_ipc.GetRawPortState((DWORD)g_pcPort, &raw, NULL);
+    /* what Blue360 already makes of it: a button that shows here maps fine today */
+    _snprintf_s(g_pcLine[g_pcStep], sizeof(g_pcLine[0]), _TRUNCATE, "%-9s%s | xinput %04X lt%u rt%u lx%d ly%d rx%d ry%d",
+                g_pcKey[g_pcStep], diff, (unsigned)raw.wButtons, (unsigned)raw.bLeftTrigger,
+                (unsigned)raw.bRightTrigger, (int)raw.sThumbLX, (int)raw.sThumbLY, (int)raw.sThumbRX, (int)raw.sThumbRY);
+}
+
+static VOID pc_next(DWORD now) {
+    g_pcStep++;
+    g_pcTick    = now;
+    g_pcHitTick = 0;
+    g_pc        = (g_pcStep >= PC_STEPS) ? PC_CONFIRM : PC_PRESS;
+}
+
+/* Every frame while the wizard is open: polling also keeps the plugin's capture armed */
+static VOID padcap_tick(VOID) {
+    DWORD now = GetTickCount();
+    if (g_pc == PC_NONE || g_pc == PC_CONFIRM) return;
+    if (!pc_poll()) {
+        g_pc = PC_NONE;
+        play_sfx(SFX_ERROR);
+        set_toast(L(S_NO_PAD_PORT));
+        return;
+    }
+    if (g_pc == PC_BASE) {
+        if (now - g_pcTick >= 1000u) pc_sample_rest();
+        if (now - g_pcTick >= PC_BASE_MS) {
+            g_pcStep = -1;
+            pc_next(now);
+        }
+    } else if (g_pc == PC_PRESS) {
+        if (pc_changes(NULL, 0) > 0) {
+            if (g_pcHitTick == 0) {
+                g_pcHitTick = now | 1u;
+            } else if (now - g_pcHitTick >= PC_SETTLE_MS) {
+                pc_record();
+                g_pcFound++;
+                play_sfx(SFX_CONFIRM);
+                g_pc        = PC_RELEASE;
+                g_pcTick    = now;
+                g_pcHitTick = 0;
+            }
+        } else {
+            g_pcHitTick = 0;
+            if (now - g_pcTick >= PC_PRESS_MS) {
+                _snprintf_s(g_pcLine[g_pcStep], sizeof(g_pcLine[0]), _TRUNCATE, "%-9s -", g_pcKey[g_pcStep]);
+                play_sfx(SFX_FOCUS);
+                pc_next(now);
+            }
+        }
+    } else if (g_pc == PC_RELEASE) {
+        if (pc_changes(NULL, 0) == 0) {
+            if (g_pcHitTick == 0) g_pcHitTick = now | 1u;
+            else if (now - g_pcHitTick >= 250u) pc_next(now);
+        } else {
+            g_pcHitTick = 0;
+            if (now - g_pcTick >= 4000u) pc_next(now);
+        }
+    }
+}
+
+static VOID pc_appendf(size_t* pos, const char* fmt, ...) {
+    va_list ap;
+    if (*pos + 1u >= sizeof(g_report)) return;
+    va_start(ap, fmt);
+    _vsnprintf_s(g_report + *pos, sizeof(g_report) - *pos, _TRUNCATE, fmt, ap);
+    va_end(ap);
+    *pos += strlen(g_report + *pos);
+}
+
+static DWORD pc_build_report(VOID) {
+    const BT360_IPC_RAW_CAPTURE* c = &g_pcCap;
+    int    i, k, n = (c->descLen < BT360_CAP_DESC_MAX) ? (int)c->descLen : (int)BT360_CAP_DESC_MAX;
+    size_t pos = 0;
+    char   dev[40];
+
+    if (c->isUsb) {
+        _snprintf_s(dev, sizeof(dev), _TRUNCATE, "usb VID=%02X%02X PID=%02X%02X",
+                    c->deviceId[2], c->deviceId[3], c->deviceId[4], c->deviceId[5]);
+    } else { /* the first half only names the manufacturer */
+        _snprintf_s(dev, sizeof(dev), _TRUNCATE, "bluetooth %02X:%02X:%02X:xx:xx:xx",
+                    c->deviceId[0], c->deviceId[1], c->deviceId[2]);
+    }
+    g_report[0] = '\0';
+    pc_appendf(&pos, "Blue360 report\nkind: controller\nversion: %s\npad: %.47s\npad_type: %u\ndevice: %s\n"
+               "found: %d/%d\nlang: %d\n\n", BLUE360_VERSION, c->name, (unsigned)c->padType, dev,
+               g_pcFound, PC_STEPS, g_langSetting);
+    pc_appendf(&pos, "descriptor %u bytes%s:\n", (unsigned)c->descLen,
+               (c->descLen > BT360_CAP_DESC_MAX) ? " (cut)" : "");
+    for (k = 0; k < n; k++) pc_appendf(&pos, (k % 32 == 31 || k == n - 1) ? "%02X\n" : "%02X ", (unsigned)c->desc[k]);
+    pc_appendf(&pos, "\nat rest (min~max):\n");
+    for (i = 0; i < (int)BT360_CAP_REPORTS; i++) {
+        const BT360_IPC_RAW_REPORT* e = &c->reports[i];
+        if (!e->used) continue;
+        pc_appendf(&pos, "%s len=%u count=%u:", g_pcSeen[i] ? "rest" : "new ", (unsigned)e->len, (unsigned)e->count);
+        for (k = 0; k < (int)e->len; k++) {
+            if (!g_pcSeen[i])                       pc_appendf(&pos, " %02X", (unsigned)e->data[k]);
+            else if (g_pcMin[i][k] == g_pcMax[i][k]) pc_appendf(&pos, " %02X", (unsigned)g_pcMin[i][k]);
+            else pc_appendf(&pos, " %02X~%02X", (unsigned)g_pcMin[i][k], (unsigned)g_pcMax[i][k]);
+        }
+        pc_appendf(&pos, "\n");
+    }
+    pc_appendf(&pos, "\nsteps (byte:rest>pressed):\n");
+    for (i = 0; i < PC_STEPS; i++) pc_appendf(&pos, "%s\n", g_pcLine[i]);
+    return (DWORD)pos;
+}
+
+static VOID padcap_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) {
+    WORD pressed = (WORD)(cur->wButtons & (~prev->wButtons));
+    if (g_pc == PC_INTRO) {
+        if (pressed & XINPUT_GAMEPAD_A) {
+            g_pc     = PC_BASE;
+            g_pcTick = GetTickCount();
+            play_sfx(SFX_CONFIRM);
+        } else if (pressed & XINPUT_GAMEPAD_B) {
+            g_pc = PC_NONE;
+            play_sfx(SFX_BACK);
+        }
+    } else if (g_pc == PC_CONFIRM) {
+        if (pressed & XINPUT_GAMEPAD_A) {
+            if (Upd_StartReport(g_report, pc_build_report())) {
+                g_pc    = PC_NONE;
+                g_repUi = 2;
+                play_sfx(SFX_CONFIRM);
+            } else {
+                play_sfx(SFX_ERROR); /* an update check is using the network: try again in a moment */
+            }
+        } else if (pressed & XINPUT_GAMEPAD_B) {
+            g_pc = PC_NONE;
+            play_sfx(SFX_BACK);
+        }
+    }
+    /* the other phases ignore input: the pad's own buttons are what is being recorded */
+}
+
+static VOID draw_padcap_modal(VOID) {
+    float mw = 640.0f, mh = 300.0f;
+    float mx = (UI_VIRTUAL_W - mw) * 0.5f;
+    float my = (UI_VIRTUAL_H - mh) * 0.5f;
+    DWORD now = GetTickCount();
+    int   shown = (g_pcStep < 0) ? 1 : ((g_pcStep >= PC_STEPS) ? PC_STEPS : g_pcStep + 1);
+
+    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xB8080A0Du);
+    Ui_FillRect(mx, my, mw, mh, T->modalBg);
+    Ui_DrawBorder(mx, my, mw, mh, 2.0f, XCOL_GREEN);
+    Ui_DrawTextF(UI_FONT_TITLE, mx + 28.0f, my + 22.0f, T->modalText, L(S_SNAP_TITLE_FMT),
+                 (g_pc == PC_INTRO || g_pc == PC_BASE) ? 0 : shown, PC_STEPS);
+
+    if (g_pc == PC_INTRO || g_pc == PC_CONFIRM) {
+        if (g_pc == PC_INTRO) Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, L(S_SNAP_INTRO));
+        else Ui_DrawTextF(UI_FONT_BODY, mx + 28.0f, my + 66.0f, T->modalSub, L(S_SNAP_DONE_FMT), g_pcFound, PC_STEPS);
+        Ui_DrawXboxBtn(mx + 28.0f, my + mh - 56.0f, 26.0f, "A", XCOL_LIME);
+        Ui_DrawText(UI_FONT_BODY, mx + 62.0f, my + mh - 56.0f, T->modalText,
+                    (g_pc == PC_INTRO) ? L(S_WIZ_START) : L(S_REP_SEND));
+        Ui_DrawXboxBtn(mx + 240.0f, my + mh - 56.0f, 26.0f, "B", XCOL_RED);
+        Ui_DrawText(UI_FONT_BODY, mx + 274.0f, my + mh - 56.0f, T->modalText, L(S_UPD_LATER));
+        return;
+    }
+    if (g_pc == PC_BASE) {
+        Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 86.0f, T->modalSub, L(S_SNAP_RELEASE));
+        draw_busy_dots(mx + mw * 0.5f - 20.0f, my + 160.0f, XCOL_GREEN);
+        return;
+    }
+    Ui_FillRect(mx + 28.0f, my + 60.0f, mw - 56.0f, 10.0f, T->badgeBg);
+    Ui_FillRect(mx + 28.0f, my + 60.0f, (mw - 56.0f) * (float)shown / (float)PC_STEPS, 10.0f, XCOL_GREEN);
+    Ui_DrawText(UI_FONT_BODY, mx + 28.0f, my + 86.0f, T->modalSub, L(S_SNAP_PRESS));
+    Ui_DrawTextCenter(UI_FONT_PIVOT, mx + mw * 0.5f, my + 128.0f, (g_pc == PC_RELEASE) ? XCOL_LIME : XCOL_GREEN,
+                      pc_label(g_pcStep));
+    if (g_pc == PC_RELEASE) {
+        Ui_DrawTextCenter(UI_FONT_CAPTION, mx + mw * 0.5f, my + 200.0f, T->modalSub, L(S_SNAP_RELEASE));
+    } else {
+        char buf[96];
+        DWORD left = (now - g_pcTick < PC_PRESS_MS) ? (PC_PRESS_MS - (now - g_pcTick) + 999u) / 1000u : 0u;
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, L(S_SNAP_SKIP_FMT), (unsigned)left);
+        Ui_DrawTextCenter(UI_FONT_CAPTION, mx + mw * 0.5f, my + 200.0f, T->modalSub, buf);
+    }
 }
 
 static VOID draw_report_modal(VOID) {
@@ -2766,6 +3040,14 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
             g_remapPort = g_padSel;
             g_testerHoldBStart = 0u;
             go_screen(SCREEN_TESTER, TRUE);
+        } else if (pressed & XINPUT_GAMEPAD_Y) {
+            if (g_ports[g_padSel].active && g_ipc.GetRawCapture != NULL) {
+                pc_start(g_padSel);
+                play_sfx(SFX_CONFIRM);
+            } else {
+                play_sfx(SFX_ERROR);
+                set_toast(g_ports[g_padSel].active ? L(S_SNAP_RESTART) : L(S_NO_PAD_PORT));
+            }
         }
     }
     /* --- SCREEN_REMAP --- */
@@ -2989,8 +3271,10 @@ void __cdecl main(void) {
             }
         }
 
+        padcap_tick();
         if (g_logCopy == 1) { /* copying: ignore input so the app can't exit mid-write */ }
         else if (g_repUi != 0) report_modal_input(&curGp, &prevGp);
+        else if (g_pc != PC_NONE) padcap_input(&curGp, &prevGp);
         else if (g_wiz != WIZ_NONE) wizard_input(&curGp, &prevGp);
         else if (g_instUi != INSTUI_NONE) install_modal_input(&curGp, &prevGp);
         else if (update_modal_active()) update_modal_input(&curGp, &prevGp);
@@ -3019,6 +3303,7 @@ void __cdecl main(void) {
         else if (g_screen == SCREEN_TESTER)  draw_screen_tester();
         else                                 draw_screen_options();
         if (g_repUi != 0) draw_report_modal();
+        else if (g_pc != PC_NONE) draw_padcap_modal();
         else if (g_instUi != INSTUI_NONE) draw_install_modal();
         else if (g_wiz == WIZ_NONE && update_modal_active()) draw_update_modal(); /* waits for the guide */
         if (g_logCopy == 1) draw_log_copy_overlay();

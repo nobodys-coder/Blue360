@@ -953,6 +953,7 @@ VOID BtUsbHid_TickPassive(VOID) {
                                  BtHid_PadTypeName(s->padType), (unsigned)localReport[0],
                                  (unsigned)rLen, (unsigned)(s->userIndex + 1u));
                 }
+                BtXInput_CaptureReport(s->xinputSlot, localReport, rLen, (dLen > 0) ? s->hidDesc : NULL, dLen);
                 if (BtHid_ParseReport(s->padType, localReport, rLen,
                                       (dLen > 0) ? s->hidDesc : NULL,
                                       dLen, &gp, &guide)) {

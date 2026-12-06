@@ -1197,6 +1197,7 @@ static void hid_host_event_handler(uint8_t packet_type, uint16_t channel, uint8_
                                  (unsigned)(reportLen > 10 ? report[10] : 0));
                 }
 
+                BtXInput_CaptureReport(pad->xinputSlot, report, reportLen, desc, descLen);
                 if (BtHid_ParseReport(pad->padType, report, reportLen, desc, descLen, &gp, &guide)) {
                     uint8_t batt = BtHid_ExtractBattery(pad->padType, report, reportLen);
                     if (batt != BT360_BATT_UNKNOWN && batt != pad->batteryInfo) {
@@ -1359,6 +1360,7 @@ static void hids_host_event_handler(uint8_t packet_type, uint16_t channel, uint8
                     lastId = report[0];
                 }
 
+                BtXInput_CaptureReport(pad->xinputSlot, report, reportLen, desc, descLen);
                 if (BtHid_ParseReport(pad->padType, report, reportLen, desc, descLen, &gp, &guide)) {
                     uint8_t batt = BtHid_ExtractBattery(pad->padType, report, reportLen);
                     if (batt != BT360_BATT_UNKNOWN && batt != pad->batteryInfo) {
@@ -2894,6 +2896,10 @@ BOOL Bt360Ipc_SetRemapBypass(BOOL enable) {
 
 BOOL Bt360Ipc_GetRawPortState(DWORD userIndex, XINPUT_GAMEPAD* outRaw, XINPUT_GAMEPAD* outMapped) {
     return BtXInput_GetRawPortState(userIndex, outRaw, outMapped);
+}
+
+BOOL Bt360Ipc_GetRawCapture(DWORD userIndex, BT360_IPC_RAW_CAPTURE* outCapture) {
+    return BtXInput_GetRawCapture(userIndex, outCapture);
 }
 
 BOOL Bt360Ipc_GetAudioStatus(BT360_IPC_AUDIO_STATUS* outStatus) {

@@ -1,6 +1,7 @@
 #include "bt360_xinput.h"
 #include "bt360_remap.h"
 #include "bt360_hid_parse.h"
+#include "btstack_hid_parser.h"
 #include "bt360_detour.h"
 #include "bt360_log.h"
 #include "krnl_usbd.h"
@@ -826,6 +827,88 @@ VOID BtXInput_GetActivePorts(BT360_IPC_PORT_INFO outPorts[4]) {
             outPorts[i].hasCustomRemap = (BtRemap_FindProfileIndex(outPorts[i].deviceId) >= 0) ? 1u : 0u;
         }
     }
+}
+
+/* --- Raw HID capture (IPC ordinal 26): one port at a time, only while the Manager keeps polling it --- */
+#define BT_CAP_ARM_MS 3000u
+static BT360_IPC_RAW_CAPTURE g_cap;
+static volatile int          g_capSlot    = -1;
+static volatile DWORD        g_capArmTick = 0;
+static ULONG                 g_capLock    = 0;
+
+VOID BtXInput_CaptureReport(int slot, const uint8_t* report, uint16_t len, const uint8_t* desc, uint16_t descLen) {
+    KIRQL oldIrql;
+    int   i, hit = -1, freeIdx = -1;
+
+    if (slot != g_capSlot || report == NULL || len == 0u || GetTickCount() - g_capArmTick > BT_CAP_ARM_MS) {
+        return;
+    }
+    oldIrql = KfAcquireSpinLock(&g_capLock);
+    if (slot == g_capSlot) {
+        if (g_cap.descLen == 0u && desc != NULL && descLen != 0u) {
+            g_cap.descLen = descLen;
+            memcpy(g_cap.desc, desc, (descLen < BT360_CAP_DESC_MAX) ? descLen : BT360_CAP_DESC_MAX);
+            g_cap.hasReportIds = btstack_hid_report_id_declared(desc, descLen) ? 1u : 0u;
+        } else if (g_cap.descLen == 0u) {
+            g_cap.hasReportIds = 1u; /* no descriptor (Android-mode pads): byte 0 is usually the report ID */
+        }
+        if (!g_cap.hasReportIds) {
+            hit = 0;
+        } else {
+            for (i = 0; i < (int)BT360_CAP_REPORTS; i++) {
+                if (!g_cap.reports[i].used) {
+                    if (freeIdx < 0) freeIdx = i;
+                } else if (g_cap.reports[i].data[0] == report[0]) {
+                    hit = i;
+                    break;
+                }
+            }
+            if (hit < 0) hit = freeIdx; /* more IDs than entries: the first ones win */
+        }
+        if (hit >= 0) {
+            BT360_IPC_RAW_REPORT* e = &g_cap.reports[hit];
+            e->used = 1u;
+            e->len  = (uint8_t)((len < BT360_CAP_REPORT_MAX) ? len : BT360_CAP_REPORT_MAX);
+            memcpy(e->data, report, e->len);
+            e->count++;
+        }
+    }
+    KfReleaseSpinLock(&g_capLock, oldIrql);
+}
+
+BOOL BtXInput_GetRawCapture(DWORD userIndex, BT360_IPC_RAW_CAPTURE* out) {
+    KIRQL   oldIrql;
+    int     slot;
+    uint8_t isUsb = 0, padType = 0, devId[6];
+    char    name[BT360_IPC_NAME_LEN];
+
+    if (userIndex >= 4u || out == NULL) return FALSE;
+    oldIrql = KfAcquireSpinLock(&g_padLock);
+    slot = find_slot_by_user(userIndex);
+    if (slot >= 0) {
+        isUsb   = g_pads[slot].isUsb;
+        padType = g_pads[slot].padType;
+        memcpy(devId, g_pads[slot].deviceId, 6u);
+        memcpy(name, g_pads[slot].name, sizeof(name));
+    }
+    KfReleaseSpinLock(&g_padLock, oldIrql);
+    if (slot < 0) return FALSE;
+
+    oldIrql = KfAcquireSpinLock(&g_capLock);
+    if (slot != g_capSlot || GetTickCount() - g_capArmTick > BT_CAP_ARM_MS ||
+        memcmp(devId, g_cap.deviceId, 6u) != 0) { /* another port, another pad, or a new session: start over */
+        memset(&g_cap, 0, sizeof(g_cap));
+        g_capSlot     = slot;
+        g_cap.isUsb   = isUsb;
+        g_cap.padType = padType;
+        memcpy(g_cap.deviceId, devId, 6u);
+        memcpy(g_cap.name, name, sizeof(name));
+    }
+    g_capArmTick     = GetTickCount() | 1u;
+    g_cap.structSize = sizeof(g_cap);
+    memcpy(out, &g_cap, sizeof(g_cap));
+    KfReleaseSpinLock(&g_capLock, oldIrql);
+    return TRUE;
 }
 
 BOOL BtXInput_GetRawPortState(DWORD userIndex, XINPUT_GAMEPAD* outRaw, XINPUT_GAMEPAD* outMapped) {

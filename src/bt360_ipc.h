@@ -155,6 +155,31 @@ typedef struct _BT360_IPC_USB_DIAG {
     uint16_t hciManufacturer;  /* Bluetooth SIG company id from Read_Local_Version, 0xFFFF unknown */
     uint16_t reserved;
 } BT360_IPC_USB_DIAG;
+
+/* Raw HID capture for the Manager's "Send my controller" (ordinal 26, added in v3.3.0: older plugins lack it).
+ * Each call arms the capture of that port for 3 s, so it costs nothing while the Manager is not polling. */
+#define BT360_CAP_DESC_MAX    1024u
+#define BT360_CAP_REPORTS     8u
+#define BT360_CAP_REPORT_MAX  80u
+typedef struct _BT360_IPC_RAW_REPORT {
+    uint8_t  used;
+    uint8_t  len;              /* bytes in data; data[0] is the report ID when hasReportIds */
+    uint16_t count;            /* reports seen for this ID since the capture was armed (wraps) */
+    uint8_t  data[BT360_CAP_REPORT_MAX];
+} BT360_IPC_RAW_REPORT;
+
+typedef struct _BT360_IPC_RAW_CAPTURE {
+    uint32_t structSize;       /* sizeof(BT360_IPC_RAW_CAPTURE) as filled by the plugin */
+    uint8_t  isUsb;
+    uint8_t  padType;          /* BT360_PAD_TYPE */
+    uint8_t  hasReportIds;     /* descriptor declares report IDs: one entry per ID, else one entry */
+    uint8_t  reserved;
+    uint8_t  deviceId[6];      /* BD_ADDR (BT) or {0xFE,0xED,vidHi,vidLo,pidHi,pidLo} (USB) */
+    uint16_t descLen;          /* full HID descriptor length (desc holds the first BT360_CAP_DESC_MAX bytes) */
+    char     name[BT360_IPC_NAME_LEN];
+    uint8_t  desc[BT360_CAP_DESC_MAX];
+    BT360_IPC_RAW_REPORT reports[BT360_CAP_REPORTS];
+} BT360_IPC_RAW_CAPTURE;
 #pragma pack(pop)
 
 /* Exported ordinal numbers (match src/bt360.def) */
@@ -183,6 +208,7 @@ typedef struct _BT360_IPC_USB_DIAG {
 #define BT360_ORD_SET_AUDIO_CAPTURE   23u
 #define BT360_ORD_PLAY_TEST_TONE      24u
 #define BT360_ORD_GET_USB_DIAG        25u
+#define BT360_ORD_GET_RAW_CAPTURE     26u
 
 #ifdef __cplusplus
 extern "C" {
@@ -215,6 +241,7 @@ BOOL  Bt360Ipc_SetMute(BOOL mute);
 BOOL  Bt360Ipc_SetAudioCapture(BOOL enable);
 BOOL  Bt360Ipc_PlayTestTone(VOID);
 BOOL  Bt360Ipc_GetUsbDiag(BT360_IPC_USB_DIAG* outDiag);
+BOOL  Bt360Ipc_GetRawCapture(DWORD userIndex, BT360_IPC_RAW_CAPTURE* outCapture);
 
 #ifdef __cplusplus
 }

@@ -36,6 +36,10 @@ BOOL BtXInput_ConsumeRumble(int slot, uint8_t* outLeft, uint8_t* outRight);
 /* IPC helpers: active virtual ports, raw/mapped state snapshot, and timed TestRumble */
 VOID BtXInput_GetActivePorts(BT360_IPC_PORT_INFO outPorts[4]);
 BOOL BtXInput_GetRawPortState(DWORD userIndex, XINPUT_GAMEPAD* outRaw, XINPUT_GAMEPAD* outMapped);
+
+/* Raw HID capture for "Send my controller": callers pass every input report (after the BT 0xA1 header) */
+VOID BtXInput_CaptureReport(int slot, const uint8_t* report, uint16_t len, const uint8_t* desc, uint16_t descLen);
+BOOL BtXInput_GetRawCapture(DWORD userIndex, BT360_IPC_RAW_CAPTURE* out);
 BOOL BtXInput_TriggerTestRumble(DWORD userIndex, uint8_t left, uint8_t right, DWORD durationMs);
 VOID BtXInput_TickTestRumble(VOID);
 
