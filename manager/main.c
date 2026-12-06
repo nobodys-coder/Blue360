@@ -842,14 +842,37 @@ static VOID draw_legend(const LEGEND_ITEM* items, int count) {
     }
 }
 
+/* Something the user can report: a generic controller with no profile yet, or an adapter stuck starting */
+static int generic_pad_port(VOID) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (g_ports[i].active && g_ports[i].padType == 1u) return i; /* BT_PAD_GENERIC_HID */
+    }
+    return -1;
+}
+
+/* Adapter attached but Bluetooth not up for 15 s (a normal start takes 1-3 s) */
+static BOOL adapter_stuck(VOID) {
+    static DWORD since = 0;
+    DWORD now = GetTickCount();
+    if (!(g_ipc.loaded && g_status.dongleReady && !g_status.btStackWorking)) {
+        since = 0;
+        return FALSE;
+    }
+    if (since == 0) since = now | 1u;
+    return now - since > 15000u;
+}
+
 /* --- SCREEN 0: Configuración de Bluetooth (Menú Raíz estilo SystemScene.xur) --- */
+#define ROOT_ROWS 7
 static VOID draw_screen_root(VOID) {
-    UINT icons[6];
+    UINT icons[ROOT_ROWS];
     int i;
     int activePads = 0;
     float ox = g_slideAnim;
     float px = PANEL_X + ox;
     float rx = px + LEFT_W + 32.0f;
+    BOOL  padIssue = (generic_pad_port() >= 0), adapterIssue = adapter_stuck();
     LEGEND_ITEM leg[2];
 
     for (i = 0; i < 4; i++) {
@@ -861,18 +884,20 @@ static VOID draw_screen_root(VOID) {
     icons[2] = UI_ICON_PAD_XBOX;
     icons[3] = UI_ICON_SLIDERS;
     icons[4] = UI_ICON_GAMEPAD;
-    icons[5] = UI_ICON_SETTINGS;
+    icons[5] = UI_ICON_WARN;
+    icons[6] = UI_ICON_SETTINGS;
 
     draw_system_shell(L(S_TITLE_ROOT));
     draw_split_container(ox);
 
-    /* Left column: 6 authentic Xbox 360 Settings rows flush from PANEL_Y */
-    for (i = 0; i < 6; i++) {
+    /* Left column: authentic Xbox 360 Settings rows flush from PANEL_Y */
+    for (i = 0; i < ROOT_ROWS; i++) {
         char val[24];
         val[0] = '\0';
         if (i == 0 && g_btListCount > 0u) _snprintf_s(val, sizeof(val), _TRUNCATE, "%lu", (unsigned long)g_btListCount);
         else if (i == 1 && g_audioStatus.state >= BT360_AUDIO_STATE_CONNECTED) _snprintf_s(val, sizeof(val), _TRUNCATE, "%u%%", (unsigned)g_audioStatus.volume);
         else if (i == 2 && activePads > 0) _snprintf_s(val, sizeof(val), _TRUNCATE, "%d/4", activePads);
+        else if (i == 5 && (padIssue || adapterIssue)) _snprintf_s(val, sizeof(val), _TRUNCATE, "!");
 
         draw_settings_row(px, PANEL_Y + (float)i * ROW_H, LEFT_W, icons[i], L(S_ROOT_LBL_0 + i), val, (i == g_rootSel));
     }
@@ -889,7 +914,14 @@ static VOID draw_screen_root(VOID) {
 
     Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 178.0f, T->rightSub, L(S_ROOT_DESC_0 + g_rootSel));
 
-    Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 424.0f, T->rightSub, L(S_ROOT_TIP));
+    /* A detected problem replaces the volume tip with an invitation to report it */
+    if (adapterIssue || padIssue) {
+        Ui_DrawIcon(UI_ICON_WARN, rx, PANEL_Y + 426.0f, 22.0f, XCOL_AMBER);
+        Ui_DrawText(UI_FONT_CAPTION, rx + 32.0f, PANEL_Y + 424.0f, XCOL_AMBER,
+                    L(adapterIssue ? S_ROOT_HINT_ADAPTER : S_ROOT_HINT_PAD));
+    } else {
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 424.0f, T->rightSub, L(S_ROOT_TIP));
+    }
 
     /* Exit Confirmation Modal (on B from root — authentic Xbox 360 dialog) */
     if (g_confirmExit) {
@@ -1164,7 +1196,12 @@ static VOID draw_screen_pads(VOID) {
                          barPct, (i == g_padSel));
     }
 
-    Ui_DrawText(UI_FONT_CAPTION, px + 24.0f, PANEL_Y + 438.0f, T->rowSub, L(S_PADS_HINT));
+    if (g_ports[g_padSel].active && g_ports[g_padSel].padType == 1u) { /* generic: invite to send it */
+        Ui_DrawIcon(UI_ICON_WARN, px + 24.0f, PANEL_Y + 440.0f, 22.0f, XCOL_AMBER);
+        Ui_DrawText(UI_FONT_CAPTION, px + 56.0f, PANEL_Y + 438.0f, XCOL_AMBER, L(S_PADS_GENERIC));
+    } else {
+        Ui_DrawText(UI_FONT_CAPTION, px + 24.0f, PANEL_Y + 438.0f, T->rowSub, L(S_PADS_HINT));
+    }
 
     leg[0].kind = LEG_A; leg[0].key = "A"; leg[0].label = L(S_TEST_RUMBLE);
     leg[1].kind = LEG_X; leg[1].key = "X"; leg[1].label = L(S_TEST_BUTTONS);
@@ -2503,22 +2540,17 @@ static VOID draw_wizard(VOID) {
     draw_legend(leg, nleg);
 }
 
-/* Options: a short top list (three groups, updates, about, quit); A on a group opens its items, B goes back */
+/* Options (flat list) and Help and reports (by problem) share this screen: g_optGroup picks the list */
 typedef enum {
     OI_LANG = 0, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG,
-    OI_UPD, OI_ABOUT, OI_QUIT, OI_G_GENERAL, OI_G_AUDIO, OI_G_HELP
+    OI_UPD, OI_ABOUT, OI_QUIT, OI_PADCAP, OI_G_HELP
 } OPT_ITEM;
-static const BYTE g_optTop[]     = { OI_G_GENERAL, OI_G_AUDIO, OI_G_HELP, OI_UPD, OI_ABOUT, OI_QUIT };
-static const BYTE g_optGeneral[] = { OI_LANG, OI_SFX };
-static const BYTE g_optAudio[]   = { OI_PREF_AUDIO, OI_AUTORC };
-static const BYTE g_optHelp[]    = { OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG };
-static int g_optGroup  = -1; /* -1 top list, else OI_G_* */
-static int g_optTopSel = 0;
+static const BYTE g_optTop[]  = { OI_LANG, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_UPD, OI_ABOUT, OI_QUIT };
+static const BYTE g_optHelp[] = { OI_PADCAP, OI_REPORT, OI_LOG, OI_GUIDE, OI_SHORTCUTS };
+static int g_optGroup = -1; /* -1 Options, OI_G_HELP Help and reports */
 
 static const BYTE* opt_list(int* count) {
-    if (g_optGroup == OI_G_GENERAL) { *count = (int)sizeof(g_optGeneral); return g_optGeneral; }
-    if (g_optGroup == OI_G_AUDIO)   { *count = (int)sizeof(g_optAudio);   return g_optAudio; }
-    if (g_optGroup == OI_G_HELP)    { *count = (int)sizeof(g_optHelp);    return g_optHelp; }
+    if (g_optGroup == OI_G_HELP) { *count = (int)sizeof(g_optHelp); return g_optHelp; }
     *count = (int)sizeof(g_optTop);
     return g_optTop;
 }
@@ -2538,13 +2570,11 @@ static const char* opt_title(int item) {
     case OI_AUTORC:     return L(S_OPT_AUTORC);
     case OI_GUIDE:      return L(S_WIZ_GUIDE);
     case OI_SHORTCUTS:  return L(S_OPT_SHORTCUTS);
-    case OI_REPORT:     return L(S_OPT_REPORT);
+    case OI_REPORT:     return L(S_OPT_OTHER);
+    case OI_PADCAP:     return L(S_OPT_PADCAP);
     case OI_LOG:        return L(S_OPT_LOG);
     case OI_UPD:        return L(S_OPT_UPD);
     case OI_ABOUT:      return L(S_OPT_ABOUT);
-    case OI_G_GENERAL:  return L(S_OPT_G_GENERAL);
-    case OI_G_AUDIO:    return L(S_OPT_G_AUDIO);
-    case OI_G_HELP:     return L(S_OPT_G_HELP);
     default:            return L(S_OPT_QUIT);
     }
 }
@@ -2552,11 +2582,12 @@ static const char* opt_title(int item) {
 static UINT opt_icon(int item) {
     switch (item) {
     case OI_SFX:        return g_sfxEnabled ? UI_ICON_SPEAKER : UI_ICON_MUTE;
-    case OI_PREF_AUDIO: case OI_G_AUDIO: return UI_ICON_HEADPHONES;
+    case OI_PREF_AUDIO: return UI_ICON_HEADPHONES;
     case OI_AUTORC:     return UI_ICON_BLUETOOTH;
     case OI_GUIDE:      return UI_ICON_CHECK;
     case OI_SHORTCUTS:  return UI_ICON_PAD_XBOX;
-    case OI_REPORT:     case OI_G_HELP: return UI_ICON_WARN;
+    case OI_PADCAP:     return UI_ICON_GAMEPAD;
+    case OI_REPORT:     return UI_ICON_WARN;
     case OI_LOG:        return UI_ICON_USB;
     case OI_UPD:        return UI_ICON_SEARCH;
     case OI_QUIT:       return UI_ICON_EXIT;
@@ -2579,7 +2610,7 @@ static VOID draw_screen_options(VOID) {
     char prefName[BT360_IPC_NAME_LEN + 8];
     char prefShort[24];
 
-    draw_system_shell(g_optGroup < 0 ? L(S_ROOT_LBL_5) : opt_title(g_optGroup));
+    draw_system_shell(L(g_optGroup < 0 ? S_ROOT_LBL_6 : S_ROOT_LBL_5));
     draw_split_container(ox);
 
     _snprintf_s(langBuf, sizeof(langBuf), _TRUNCATE, "< %s >", langVal);
@@ -2599,7 +2630,8 @@ static VOID draw_screen_options(VOID) {
                         : (it == OI_PREF_AUDIO) ? prefShort
                         : (it == OI_AUTORC) ? (g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO))
                         : (it == OI_ABOUT) ? "v" BLUE360_VERSION
-                        : (it >= OI_G_GENERAL) ? ">" : "";
+                        : (it == OI_PADCAP && generic_pad_port() >= 0) ? "!"
+                        : (it == OI_REPORT && adapter_stuck()) ? "!" : "";
         draw_settings_row(px, PANEL_Y + (float)i * ROW_H, LEFT_W, opt_icon(it), opt_title(it), val, (g_optSel == i));
     }
 
@@ -2669,11 +2701,10 @@ static VOID draw_screen_options(VOID) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_WIZ_GUIDE));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 90.0f, rw, T->rightSub, L(S_OPT_GUIDE_DESC));
-    } else if (cur >= OI_G_GENERAL) {
-        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, opt_title(cur));
+    } else if (cur == OI_PADCAP) {
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_SNAP_SHORT));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
-        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 90.0f, rw, T->rightSub, 
-                      L(cur == OI_G_GENERAL ? S_OPT_G_GENERAL_DESC : cur == OI_G_AUDIO ? S_OPT_G_AUDIO_DESC : S_OPT_G_HELP_DESC));
+        Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_PADCAP_DESC));
     } else {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_QUIT));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
@@ -2865,8 +2896,8 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
 
     /* --- SCREEN_ROOT --- */
     if (g_screen == SCREEN_ROOT) {
-        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_rootSel = (g_rootSel + 5) % 6; play_sfx(SFX_FOCUS); }
-        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_rootSel = (g_rootSel + 1) % 6; play_sfx(SFX_FOCUS); }
+        if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_rootSel = (g_rootSel + ROOT_ROWS - 1) % ROOT_ROWS; play_sfx(SFX_FOCUS); }
+        if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_rootSel = (g_rootSel + 1) % ROOT_ROWS; play_sfx(SFX_FOCUS); }
 
         if (pressed & XINPUT_GAMEPAD_A) {
             if (g_rootSel == 0)      go_screen(SCREEN_DEVICES, TRUE);
@@ -2877,20 +2908,15 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
                 g_testerHoldBStart = 0u;
                 go_screen(SCREEN_TESTER, TRUE);
             } else {
+                /* Help and Options share the Options screen code: a different item list */
+                g_optGroup = (g_rootSel == 5) ? OI_G_HELP : -1;
+                g_optSel   = 0;
                 go_screen(SCREEN_OPTIONS, TRUE);
             }
         } else if (pressed & XINPUT_GAMEPAD_B) {
             g_confirmExit = TRUE;
             play_sfx(SFX_FOCUS);
         }
-        return TRUE;
-    }
-
-    /* Inside an Options group, B returns to the Options list */
-    if (g_screen == SCREEN_OPTIONS && g_optGroup >= 0 && (pressed & XINPUT_GAMEPAD_B)) {
-        g_optGroup = -1;
-        g_optSel   = g_optTopSel;
-        play_sfx(SFX_BACK);
         return TRUE;
     }
 
@@ -2908,11 +2934,24 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
         if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_optSel = (g_optSel + n - 1) % n; play_sfx(SFX_FOCUS); }
         if (nav & XINPUT_GAMEPAD_DPAD_DOWN) { g_optSel = (g_optSel + 1) % n; play_sfx(SFX_FOCUS); }
 
-        if (cur >= OI_G_GENERAL && (pressed & XINPUT_GAMEPAD_A)) {
-            g_optTopSel = g_optSel;
-            g_optGroup  = cur;
-            g_optSel    = 0;
-            play_sfx(SFX_CONFIRM);
+        if (cur == OI_PADCAP && (pressed & XINPUT_GAMEPAD_A)) {
+            /* One obvious controller (the generic one, or the only one): straight to the wizard; else pick it */
+            int i, active = 0, first = -1, port = generic_pad_port();
+            for (i = 0; i < 4; i++) {
+                if (g_ports[i].active) { active++; if (first < 0) first = i; }
+            }
+            if (port < 0 && active == 1) port = first;
+            if (g_ipc.GetRawCapture == NULL || active == 0) {
+                play_sfx(SFX_ERROR);
+                set_toast(active == 0 ? L(S_NO_PAD_PORT) : L(S_SNAP_RESTART));
+            } else if (port >= 0) {
+                pc_start(port);
+                play_sfx(SFX_CONFIRM);
+            } else {
+                g_padSel = first;
+                go_screen(SCREEN_PADS, TRUE);
+                set_toast(L(S_PADCAP_PICK));
+            }
         } else if (cur == OI_SFX && change) {
             g_sfxEnabled = g_sfxEnabled ? FALSE : TRUE;
             settings_save();
