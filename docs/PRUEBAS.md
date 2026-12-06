@@ -105,6 +105,11 @@ Arreglo: contexto virtual en clase 6 (0x60000005..), que el kernel rechaza sin i
 - Ese arranque el dongle no respondió a HCI Reset (reenvíos sin fin) hasta sacarlo y meterlo: queda colgado tras los congelamientos previos; sin relación con el contexto.
 Clase 6 queda fija en el código (`BT_VIRTUAL_CTX_BASE`).
 
+### H1 con mando ACTIVO (v3.3.0, abierto)
+bt360_20261205_234743.log: Xbox One BLE conectado como J1 (ctx 0x60000005, guards 5/5), sacar el dongle -> congelada, sin "USB REMOVE". En la misma sesión, sacar/meter el dongle sin mandos fue limpio. La prueba A/B de clase 6 solo cubrió el slot aparcado, no el activo.
+A/B con el plugin 3.2.8 (build\bt360_console_backup_20261205_233138.xex, sin las líneas "COMPAT: inquiry mode" de PR #1): también congela. No es regresión de 3.3.0: es el caso que la clase 6 nunca cubrió. Sigue abierto (ingeniería inversa del remove del receptor E0/01/01 con un contexto virtual activo).
+Efecto secundario conocido: tras el congelamiento el CSR8510 no responde a HCI Reset. Desde 3.3.0 el plugin lo reinicia por USB a los 15 s y vuelve solo (bt360_20261205_234851.log, 64500 ms).
+
 ### H2 - Congela al enchufar un mando USB con un mando BT ligado (protegido, causa abierta)
 Bisección con interruptores (bt360_20261204_155806 / 160622 y siguientes), siempre con el Xbox One ligado (ctx 0x60000005):
 - El plugin no reclama el mando USB (MatchDevice FALSE): sigue viva.
