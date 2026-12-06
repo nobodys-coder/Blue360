@@ -25,6 +25,7 @@ static VOID BtWorkerThread(PVOID Param) {
     BOOL            wasStreaming     = FALSE;
     BOOL            guardsArmed      = FALSE;
     DWORD           startTick        = GetTickCount();
+    BOOL            h1Trace;
     (void)Param;
 
     /* Auto-reset SynchronizationEvent (Type = 1) -> sub-0.2 ms event-driven wakeup from USB/MEC/IPC! */
@@ -40,6 +41,10 @@ static VOID BtWorkerThread(PVOID Param) {
     BtLog_SetLiveMirror(BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_live.flag"));
     BtLog_Printf("============================================================");
     BtLog_Printf("LIVE MIRROR (XBDM): %s", BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_live.flag") ? "activo" : "apagado");
+    /* Dev switch for freeze hunting (H1): write the log to disk on every worker pass, not every 1.5 s,
+     * so a freeze keeps the lines up to the last few ms */
+    h1Trace = BtFile_Exists("\\Device\\Harddisk0\\Partition1\\bt360_h1trace.txt");
+    if (h1Trace) BtLog_Printf("H1 TRACE: log a disco en cada pasada (Hdd1:\\bt360_h1trace.txt)");
     BtLog_Printf("BT360 System Plugin v%s iniciado", BT360_VERSION_STR);
     if (XboxKrnlVersion != NULL) {
         BtLog_Printf("Kernel Xbox 360: %u.%u.%u.%u",
@@ -83,7 +88,14 @@ static VOID BtWorkerThread(PVOID Param) {
          * Flush cleanly when idle/connecting (every 1500 ms) and immediately when streaming stops.
          */
         streaming = (BtAudio_GetState() == BT360_AUDIO_STATE_STREAMING) ? TRUE : FALSE;
-        if (!streaming) {
+        if (h1Trace) {
+            static DWORD lastBeat = 0;
+            if (now - lastBeat >= 250u) {
+                lastBeat = now;
+                BtUsb_LogTraceState(BtXInput_VirtualReadCount());
+            }
+            BtLog_FlushToDisk(); /* returns at once when nothing new was logged */
+        } else if (!streaming) {
             if (wasStreaming || (now - lastLogFlushTick) >= 1500u) {
                 lastLogFlushTick = now;
                 BtLog_FlushToDisk();

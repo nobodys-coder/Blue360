@@ -22,6 +22,10 @@
 
 > Fork of **[BT360 by Tupapa2712](https://github.com/Tupapa2712/bt360)** maintained by **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Filenames (`bt360.xex`, `bt360_theme.cfg`, etc.) keep their original names so existing `launch.ini` configs and pairings continue working.
 
+> [!WARNING]
+> **Blue360 is in beta.** It may have bugs and, in rare cases, freeze the console. Known case: **unplugging the Bluetooth adapter while a controller is connected freezes the console** (older versions do it too); turn your controllers off before unplugging it.
+> It is provided **"as is", without warranty of any kind** (see [LICENSE](LICENSE.md)): you install and use it **at your own risk**, and the authors are not liable for any damage, data loss, or problems with your console or account. Blue360 is an independent project, **not affiliated with Microsoft** or any controller maker.
+
 ## Quick Install
 
 1. Download the latest `Blue360_vX.Y.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**.

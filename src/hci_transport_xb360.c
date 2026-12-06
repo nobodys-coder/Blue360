@@ -1241,6 +1241,15 @@ VOID BtUsb_LogStuckTransfers(VOID) {
     }
 }
 
+/* H1 trace heartbeat: adapter state as the worker sees it */
+VOID BtUsb_LogTraceState(ULONG virtualReads) {
+    BtLog_Printf("H1 TRACE: att=%d rem=%d ready=%d int=%d/%lu bulkIn=%d/%lu bulkOut=%d ctrl=%d xamReads=%lu",
+                 (int)g_usb.attached, (int)g_usb.removing, (int)g_usb.ready,
+                 (int)g_usb.intPending, (unsigned long)g_usb.intErrCount,
+                 (int)g_usb.bulkInPending, (unsigned long)g_usb.bulkInErrCount,
+                 (int)g_usb.bulkOutBusy, (int)g_usb.ctrlBusy, (unsigned long)virtualReads);
+}
+
 BOOL BtUsb_RecoverStuckBoot(VOID) {
     if (g_stuckBootResetDone || !g_usb.ready) return FALSE;
     g_stuckBootResetDone = TRUE; /* once per boot: a dongle that still fails stays off instead of looping */

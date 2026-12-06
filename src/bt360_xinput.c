@@ -77,6 +77,11 @@ typedef struct _BT_VIRTUAL_PAD {
 
 static BT_VIRTUAL_PAD g_pads[BT360_MAX_VIRTUAL_PADS];
 static ULONG          g_padLock = 0;
+static volatile ULONG g_virtualReads = 0; /* H1 trace: XAM reads of a virtual context */
+
+ULONG BtXInput_VirtualReadCount(VOID) {
+    return g_virtualReads;
+}
 
 static BT_DETOUR g_detourReadState;
 static BT_DETOUR g_detourGetCaps;
@@ -183,6 +188,7 @@ static NTSTATUS Hook_XInputdReadState(DWORD dwDeviceContext, PDWORD pdwPacketNum
         if (pInputData == NULL) {
             return (NTSTATUS)0xC000000DL; /* STATUS_INVALID_PARAMETER */
         }
+        g_virtualReads++;
 
         memset(&localState, 0, sizeof(localState));
 
@@ -840,7 +846,7 @@ VOID BtXInput_CaptureReport(int slot, const uint8_t* report, uint16_t len, const
     KIRQL oldIrql;
     int   i, hit = -1, freeIdx = -1;
 
-    if (slot != g_capSlot || report == NULL || len == 0u || GetTickCount() - g_capArmTick > BT_CAP_ARM_MS) {
+    if (slot < 0 || slot != g_capSlot || report == NULL || len == 0u || GetTickCount() - g_capArmTick > BT_CAP_ARM_MS) {
         return;
     }
     oldIrql = KfAcquireSpinLock(&g_capLock);

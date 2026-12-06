@@ -41,6 +41,12 @@ INSTALACION MANUAL (si prefieres hacerlo tu):
      plugin1 = Hdd:\\bt360.xex
    No cargues UsbdSecPatch ni hiddriver360: ya vienen incluidos en Blue360.
 
+AVISO (BETA): Blue360 esta en beta y puede tener fallos o, en casos raros,
+congelar la consola. No quites el adaptador Bluetooth con un control conectado:
+la consola se congela; apaga los controles antes de sacarlo.
+Se ofrece "tal cual", sin garantia de ningun tipo: lo usas bajo tu propia
+responsabilidad. Proyecto independiente, sin relacion con Microsoft.
+
 Guia completa y reporte de errores: https://github.com/sebastian09781/Blue360
 """
 

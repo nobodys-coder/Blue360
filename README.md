@@ -22,6 +22,10 @@
 
 > Es un fork de **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** mantenido por **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
 
+> [!WARNING]
+> **Blue360 está en beta.** Puede tener fallos y, en casos raros, congelar la consola. El caso conocido: **quitar el adaptador Bluetooth con un control conectado congela la consola** (pasa también en versiones anteriores); apaga los controles antes de sacarlo.
+> Se ofrece **"tal cual", sin garantía de ningún tipo** (ver [LICENSE](LICENSE.md)): lo instalas y usas **bajo tu propia responsabilidad**, y los autores no responden por daños, pérdida de datos ni problemas con tu consola o tu cuenta. Blue360 es un proyecto independiente, **sin relación con Microsoft** ni con los fabricantes de los controles.
+
 ---
 
 ## Qué necesitas
@@ -118,7 +122,7 @@ Incluye arte personalizado estilo Xbox 360 listo para el lanzador **Aurora** en 
 - **Los audífonos no se reconectan solos:**
   Revisa en **Opciones → Reconectar audífonos solos** que esté en **Sí**, y en **Audífonos al encender** elige tus audífonos principales o déjalo en **Automático**.
 - **El adaptador USB se desconecta o falla bajo carga:**
-  Algunos clones económicos del chip **CSR8510 A10** se cuelgan si se satura el bus USB. Desconecta y reconecta el adaptador o prueba uno original CSR8510 A10.
+  Algunos clones económicos del chip **CSR8510 A10** se cuelgan si se satura el bus USB. Apaga los controles, desconecta y reconecta el adaptador, o prueba uno original CSR8510 A10. **No lo saques con un control conectado:** la consola se congela.
 - **¿Cómo enviar el archivo de registro (`log`) para reportar un fallo?**
   Copia **`Hdd1:\bt360.log`** por FTP y adjúntalo en [Issues](https://github.com/sebastian09781/Blue360/issues).  
   **Importante:** el log no se escribe en disco mientras está sonando audio Bluetooth; apaga o desconecta primero los audífonos antes de descargarlo.

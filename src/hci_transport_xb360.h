@@ -18,6 +18,7 @@ const hci_transport_t* BtUsb_GetTransport(VOID);
 /* Query dongle attachment & hot-plug generation (polled by PASSIVE_LEVEL worker thread) */
 BOOL BtUsb_IsDongleReady(VOID);
 VOID BtUsb_LogStuckTransfers(VOID); /* H1 diagnostics */
+VOID BtUsb_LogTraceState(ULONG virtualReads); /* H1 trace heartbeat */
 ULONG BtUsb_GetAttachGeneration(VOID);
 BOOL BtUsb_RecoverStuckBoot(VOID); /* one USB reset per boot of an adapter stuck in HCI init; TRUE if requested */
 VOID BtUsb_GetDongleInfo(USHORT* vid, USHORT* pid, USHORT* rev, BYTE* epInt, BYTE* epBulkIn, BYTE* epBulkOut);

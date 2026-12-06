@@ -108,6 +108,9 @@ Clase 6 queda fija en el código (`BT_VIRTUAL_CTX_BASE`).
 ### H1 con mando ACTIVO (v3.3.0, abierto)
 bt360_20261205_234743.log: Xbox One BLE conectado como J1 (ctx 0x60000005, guards 5/5), sacar el dongle -> congelada, sin "USB REMOVE". En la misma sesión, sacar/meter el dongle sin mandos fue limpio. La prueba A/B de clase 6 solo cubrió el slot aparcado, no el activo.
 A/B con el plugin 3.2.8 (build\bt360_console_backup_20261205_233138.xex, sin las líneas "COMPAT: inquiry mode" de PR #1): también congela. No es regresión de 3.3.0: es el caso que la clase 6 nunca cubrió. Sigue abierto (ingeniería inversa del remove del receptor E0/01/01 con un contexto virtual activo).
+Traza (Hdd1:\bt360_h1trace.txt: log a disco en cada pasada + latido cada 250 ms, bt360_20261206_001158.log): último latido normal (USB listo, sin errores, XAM leyendo el mando a 120 Hz) y luego nada: ni error USB, ni "USB REMOVE", ni desmontaje. La consola muere en menos de 250 ms, antes de cualquier callback nuestro.
+Sin ligar a XAM (Hdd1:\bt360_h1_noxam.txt, interruptor temporal ya quitado del código): el Xbox One conectado por BLE pero sin contexto virtual, sacar el dongle -> también congela. No es el contexto virtual: basta un enlace Bluetooth activo con tráfico al sacar el adaptador. Pendiente: probar con audífonos (A2DP) para ver si vale para cualquier enlace.
+Estado para 3.3.0 (beta): limitación conocida en notas y README ("apaga los mandos antes de sacarlo").
 Efecto secundario conocido: tras el congelamiento el CSR8510 no responde a HCI Reset. Desde 3.3.0 el plugin lo reinicia por USB a los 15 s y vuelve solo (bt360_20261205_234851.log, 64500 ms).
 
 ### H2 - Congela al enchufar un mando USB con un mando BT ligado (protegido, causa abierta)
