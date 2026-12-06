@@ -27,6 +27,9 @@ VOID BtXInput_SetSlotBattery(int slot, uint8_t batteryInfo);
 /* Update latest gamepad state + guide button press from BTstack HID/BLE or USB HID report */
 VOID BtXInput_UpdateState(int slot, const XINPUT_GAMEPAD* gamepad, BOOL guidePressed);
 
+/* Hold/release the Consumer-page Home/Back/Menu keys (BT_CKEY_* from BtHid_ParseConsumerKeys) */
+VOID BtXInput_SetConsumerKeys(int slot, uint8_t keys);
+
 /* Poll pending rumble (returns TRUE if changed since last read) */
 BOOL BtXInput_ConsumeRumble(int slot, uint8_t* outLeft, uint8_t* outRight);
 

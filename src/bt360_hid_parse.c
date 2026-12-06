@@ -529,6 +529,45 @@ static BOOL parse_generic_hid(const uint8_t* r, uint16_t len, const uint8_t* des
     return parsedAny;
 }
 
+uint8_t BtHid_ParseConsumerKeys(const uint8_t* r, uint16_t len, const uint8_t* desc, uint16_t descLen) {
+    btstack_hid_parser_t parser;
+    uint16_t usagePage, usage;
+    int32_t  value;
+    uint8_t  keys    = 0;
+    BOOL     present = FALSE;
+    int      maxFields = 128;
+
+    if (r == NULL || len == 0u || desc == NULL) {
+        return BT_CKEY_ABSENT;
+    }
+    while (descLen > 0u && desc[descLen - 1u] == 0x00u) { /* same padding trim as parse_generic_hid */
+        descLen--;
+    }
+    if (descLen < 4u) {
+        return BT_CKEY_ABSENT;
+    }
+    btstack_hid_parser_init(&parser, desc, descLen, HID_REPORT_TYPE_INPUT, r, len);
+    while (maxFields-- > 0 && btstack_hid_parser_has_more(&parser)) {
+        /* Array fields report the selected usage as the value, so they always "carry" every key */
+        uint32_t flags   = (uint32_t)parser.descriptor_usage_item.descriptor_item.item_value;
+        BOOL     isArray = (flags & 2u) == 0u;
+        btstack_hid_parser_get_field(&parser, &usagePage, &usage, &value);
+        if (usagePage != 0x0Cu || (flags & 1u) != 0u) { /* other pages, constant padding */
+            continue;
+        }
+        if (isArray) {
+            present = TRUE;
+        }
+        if (usage == 0x223u || usage == 0x224u || usage == 0x40u) {
+            present = TRUE;
+            if (value != 0) {
+                keys |= (usage == 0x223u) ? BT_CKEY_HOME : (usage == 0x224u) ? BT_CKEY_BACK : BT_CKEY_MENU;
+            }
+        }
+    }
+    return present ? keys : BT_CKEY_ABSENT;
+}
+
 BOOL BtHid_ParseReport(
     BT360_PAD_TYPE  padType,
     const uint8_t*  report,

@@ -965,6 +965,10 @@ VOID BtUsbHid_TickPassive(VOID) {
                         }
                     }
                 }
+                if (s->padType == BT_PAD_GENERIC_HID && dLen > 0) {
+                    BtXInput_SetConsumerKeys(s->xinputSlot,
+                                             BtHid_ParseConsumerKeys(localReport, rLen, s->hidDesc, dLen));
+                }
             }
         }
 

@@ -1184,6 +1184,9 @@ static void hid_host_event_handler(uint8_t packet_type, uint16_t channel, uint8_
                     }
                     BtXInput_UpdateState(pad->xinputSlot, &gp, guide);
                 }
+                if (pad->padType == BT_PAD_GENERIC_HID) {
+                    BtXInput_SetConsumerKeys(pad->xinputSlot, BtHid_ParseConsumerKeys(report, reportLen, desc, descLen));
+                }
             }
             break;
         }
@@ -1342,6 +1345,9 @@ static void hids_host_event_handler(uint8_t packet_type, uint16_t channel, uint8
                         BtXInput_SetSlotBattery(pad->xinputSlot, batt);
                     }
                     BtXInput_UpdateState(pad->xinputSlot, &gp, guide);
+                }
+                if (pad->padType == BT_PAD_GENERIC_HID) {
+                    BtXInput_SetConsumerKeys(pad->xinputSlot, BtHid_ParseConsumerKeys(report, reportLen, desc, descLen));
                 }
             }
             break;

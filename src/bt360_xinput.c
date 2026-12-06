@@ -1,5 +1,6 @@
 #include "bt360_xinput.h"
 #include "bt360_remap.h"
+#include "bt360_hid_parse.h"
 #include "bt360_detour.h"
 #include "bt360_log.h"
 #include "krnl_usbd.h"
@@ -56,7 +57,10 @@ typedef struct _BT_VIRTUAL_PAD {
     char           name[BT360_IPC_NAME_LEN];
     DWORD          deviceContext;
     DWORD          packetNumber;
-    XINPUT_GAMEPAD rawState;
+    XINPUT_GAMEPAD parsedState;   /* last gamepad report, before Consumer keys are merged in */
+    BOOL           parsedGuide;
+    uint8_t        consumerKeys;  /* BT_CKEY_* held, from the pad's separate Consumer report */
+    XINPUT_GAMEPAD rawState;      /* parsedState + Consumer keys: what the remap wizard and tester see */
     BOOL           rawGuide;
     XINPUT_GAMEPAD state;
     BOOL           guidePressed;
@@ -718,11 +722,36 @@ VOID BtXInput_SetSlotMeta(int slot, const uint8_t deviceId[6], BOOL isUsb, uint8
     KfReleaseSpinLock(&g_padLock, oldIrql);
 }
 
-VOID BtXInput_UpdateState(int slot, const XINPUT_GAMEPAD* gamepad, BOOL guidePressed) {
+/* Merge the Consumer keys into the gamepad state, remap it and publish it to XInputdReadState */
+static VOID publish_state(int slot, const uint8_t devId[6], const XINPUT_GAMEPAD* gamepad, BOOL guidePressed, uint8_t keys) {
     KIRQL          oldIrql;
-    uint8_t        devId[6];
+    XINPUT_GAMEPAD raw = *gamepad;
     XINPUT_GAMEPAD mapped;
+    BOOL           rawGuide    = guidePressed;
     BOOL           mappedGuide = FALSE;
+
+    if (keys & BT_CKEY_HOME) rawGuide = TRUE;
+    if (keys & BT_CKEY_BACK) raw.wButtons |= XINPUT_GAMEPAD_BACK;
+    if (keys & BT_CKEY_MENU) raw.wButtons |= XINPUT_GAMEPAD_START;
+
+    /* O(1) remap (including Guide button!) before XInputdReadState */
+    BtRemap_Apply(devId, &raw, rawGuide, &mapped, &mappedGuide);
+
+    oldIrql = KfAcquireSpinLock(&g_padLock);
+    if (g_pads[slot].active) {
+        g_pads[slot].rawState     = raw;
+        g_pads[slot].rawGuide     = rawGuide;
+        g_pads[slot].state        = mapped;
+        g_pads[slot].guidePressed = mappedGuide;
+        g_pads[slot].packetNumber++;
+    }
+    KfReleaseSpinLock(&g_padLock, oldIrql);
+}
+
+VOID BtXInput_UpdateState(int slot, const XINPUT_GAMEPAD* gamepad, BOOL guidePressed) {
+    KIRQL   oldIrql;
+    uint8_t devId[6];
+    uint8_t keys;
 
     if (slot < 0 || slot >= (int)BT360_MAX_VIRTUAL_PADS || gamepad == NULL) {
         return;
@@ -734,20 +763,37 @@ VOID BtXInput_UpdateState(int slot, const XINPUT_GAMEPAD* gamepad, BOOL guidePre
         return;
     }
     memcpy(devId, g_pads[slot].deviceId, 6u);
+    g_pads[slot].parsedState = *gamepad;
+    g_pads[slot].parsedGuide = guidePressed;
+    keys = g_pads[slot].consumerKeys;
     KfReleaseSpinLock(&g_padLock, oldIrql);
 
-    /* O(1) remap (including Guide button!) before XInputdReadState */
-    BtRemap_Apply(devId, gamepad, guidePressed, &mapped, &mappedGuide);
+    publish_state(slot, devId, gamepad, guidePressed, keys);
+}
+
+VOID BtXInput_SetConsumerKeys(int slot, uint8_t keys) {
+    KIRQL          oldIrql;
+    uint8_t        devId[6];
+    XINPUT_GAMEPAD gp;
+    BOOL           guide;
+
+    if (slot < 0 || slot >= (int)BT360_MAX_VIRTUAL_PADS || keys == BT_CKEY_ABSENT) {
+        return;
+    }
 
     oldIrql = KfAcquireSpinLock(&g_padLock);
-    if (g_pads[slot].active) {
-        g_pads[slot].rawState     = *gamepad;
-        g_pads[slot].rawGuide     = guidePressed;
-        g_pads[slot].state        = mapped;
-        g_pads[slot].guidePressed = mappedGuide;
-        g_pads[slot].packetNumber++;
+    if (!g_pads[slot].active || g_pads[slot].consumerKeys == keys) {
+        KfReleaseSpinLock(&g_padLock, oldIrql);
+        return;
     }
+    g_pads[slot].consumerKeys = keys;
+    memcpy(devId, g_pads[slot].deviceId, 6u);
+    gp    = g_pads[slot].parsedState;
+    guide = g_pads[slot].parsedGuide;
     KfReleaseSpinLock(&g_padLock, oldIrql);
+
+    /* The pad sends no gamepad report for a Consumer key, so republish the last one with the key merged */
+    publish_state(slot, devId, &gp, guide, keys);
 }
 
 VOID BtXInput_GetActivePorts(BT360_IPC_PORT_INFO outPorts[4]) {
