@@ -339,7 +339,7 @@ static VOID PumpTxOnCpu2(VOID) {
     }
 }
 
-/* One-shot USB reset of a Motorola PC850 whose HCI init stalled at boot (PR #1) */
+/* One-shot USB reset of an adapter whose HCI init stalled (PR #1, now any adapter) */
 static volatile BOOL g_deviceResetRequested = FALSE;
 static BOOL          g_stuckBootResetDone = FALSE;
 static PVOID         g_deviceResetNode       = NULL;
@@ -355,7 +355,8 @@ static VOID UsbTxDpcRoutine(PKDPC_K Dpc, PVOID DeferredContext, PVOID SysArg1, P
         g_deviceResetRequested = FALSE;
         if (g_usb.attached && !g_usb.removing && g_usb.device == g_deviceResetNode &&
             g_usb.attachGen == g_deviceResetGeneration) {
-            BtLog_Printf("USB RECOVERY: reinicio del Motorola PC850 via UsbdResetDevice(dev, 1).");
+            BtLog_Printf("USB RECOVERY: reinicio USB del adaptador %04X:%04X via UsbdResetDevice(dev, 1).",
+                         (unsigned)g_usb.vid, (unsigned)g_usb.pid);
             UsbdResetDevice(g_usb.device, 1u);
             return; /* removal + re-enumeration own the endpoints now */
         }
