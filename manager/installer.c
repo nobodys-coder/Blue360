@@ -3,9 +3,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* shortcut: only Hdd1:\launch.ini is handled (DashLaunch's usual spot), add Usb0:/flash if users report it */
-#define INST_INI      "Hdd1:\\launch.ini"
-#define INST_INI_BAK  "Hdd1:\\launch.ini.bak"
+/* DashLaunch reads the first launch.ini it finds, USB sticks before the HDD (forum reports). Someone who installs
+ * from a stick that carries its own launch.ini would never load the plugin from Hdd1's, so every launch.ini found
+ * gets the line. Usb0-2 are mounted by the Manager at start. shortcut: the flash copy is not handled. */
+static const char* const g_iniPaths[] = { "Usb0:\\launch.ini", "Usb1:\\launch.ini", "Usb2:\\launch.ini", "Hdd1:\\launch.ini" };
+#define INST_INI_COUNT 4
 #define INST_BUNDLE   "game:\\bt360.xex"
 #define INST_TARGET   "Hdd1:\\bt360.xex"
 #define INST_MAX_SLOT 5
@@ -220,38 +222,62 @@ BOOL Inst_PluginBundled(VOID) {
     return GetFileAttributesA(INST_BUNDLE) != INVALID_FILE_ATTRIBUTES;
 }
 
+const char* Inst_IniPath(int i) {
+    return (i >= 0 && i < INST_INI_COUNT) ? g_iniPaths[i] : NULL;
+}
+
 BOOL Inst_LaunchIniExists(VOID) {
-    return GetFileAttributesA(INST_INI) != INVALID_FILE_ATTRIBUTES;
+    int i;
+    for (i = 0; i < INST_INI_COUNT; i++) {
+        if (GetFileAttributesA(g_iniPaths[i]) != INVALID_FILE_ATTRIBUTES) return TRUE;
+    }
+    return FALSE;
 }
 
 INST_RESULT Inst_Install(int* outDisabled) {
     BYTE*  plug;
-    BYTE*  ini;
-    char*  out;
-    DWORD  plugLen = 0, iniLen = 0;
-    size_t outLen;
+    BYTE*  ini[INST_INI_COUNT];
+    char*  out[INST_INI_COUNT];
+    DWORD  plugLen = 0, iniLen[INST_INI_COUNT];
+    size_t outLen[INST_INI_COUNT];
+    char   bak[32];
+    int    i, found = 0, dis;
     INST_RESULT r = INST_OK;
 
     *outDisabled = 0;
     if (!ini_selftest()) return INST_SELFTEST_FAIL;
-    if ((ini = read_file(INST_INI, &iniLen, INST_INI_CAP)) == NULL) return INST_NO_LAUNCHINI;
-    out = (char*)malloc(iniLen + 256u);
-    if (out == NULL) { free(ini); return INST_WRITE_FAIL; }
-    outLen = ini_patch((const char*)ini, iniLen, out, iniLen + 256u, outDisabled);
-    if (outLen == 0u) {
-        r = INST_NO_SLOT;
-    } else if ((plug = read_file(INST_BUNDLE, &plugLen, 16u * 1024u * 1024u)) == NULL) {
-        r = INST_WRITE_FAIL;
-    } else {
-        /* plugin first: a launch.ini pointing at a missing file would be worse than an unused file */
-        if (!write_file(INST_TARGET, plug, plugLen) ||
-            !write_file(INST_INI_BAK, ini, iniLen) ||
-            !write_file(INST_INI, out, (DWORD)outLen)) {
-            r = INST_WRITE_FAIL;
-        }
-        free(plug);
+    memset(ini, 0, sizeof(ini));
+    memset(out, 0, sizeof(out));
+    /* Patch every launch.ini in memory first: nothing is written unless all of them can take the line */
+    for (i = 0; i < INST_INI_COUNT && r == INST_OK; i++) {
+        if ((ini[i] = read_file(g_iniPaths[i], &iniLen[i], INST_INI_CAP)) == NULL) continue;
+        found++;
+        if ((out[i] = (char*)malloc(iniLen[i] + 256u)) == NULL) { r = INST_WRITE_FAIL; break; }
+        outLen[i] = ini_patch((const char*)ini[i], iniLen[i], out[i], iniLen[i] + 256u, &dis);
+        if (outLen[i] == 0u) r = INST_NO_SLOT;
+        if (dis > *outDisabled) *outDisabled = dis;
     }
-    free(out);
-    free(ini);
+    if (r == INST_OK && found == 0) r = INST_NO_LAUNCHINI;
+    if (r == INST_OK) {
+        if ((plug = read_file(INST_BUNDLE, &plugLen, 16u * 1024u * 1024u)) == NULL) {
+            r = INST_WRITE_FAIL;
+        } else {
+            /* plugin first: a launch.ini pointing at a missing file would be worse than an unused file */
+            if (!write_file(INST_TARGET, plug, plugLen)) r = INST_WRITE_FAIL;
+            for (i = 0; i < INST_INI_COUNT && r == INST_OK; i++) {
+                /* unchanged (already installed): leave it and its original .bak alone */
+                if (ini[i] == NULL || (outLen[i] == iniLen[i] && memcmp(out[i], ini[i], iniLen[i]) == 0)) continue;
+                _snprintf_s(bak, sizeof(bak), _TRUNCATE, "%s.bak", g_iniPaths[i]);
+                if (!write_file(bak, ini[i], iniLen[i]) || !write_file(g_iniPaths[i], out[i], (DWORD)outLen[i])) {
+                    r = INST_WRITE_FAIL;
+                }
+            }
+            free(plug);
+        }
+    }
+    for (i = 0; i < INST_INI_COUNT; i++) {
+        free(out[i]);
+        free(ini[i]);
+    }
     return r;
 }

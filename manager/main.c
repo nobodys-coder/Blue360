@@ -192,7 +192,11 @@ static VOID mount_drive(char* linkName, char* devName) {
 static VOID mount_hdd1(VOID) {
     static char linkName[] = "\\??\\Hdd1:";
     static char devName[]  = "\\Device\\Harddisk0\\Partition1";
+    static char usbLink[3][12] = { "\\??\\Usb0:", "\\??\\Usb1:", "\\??\\Usb2:" };
+    static char usbDev[3][16]  = { "\\Device\\Mass0", "\\Device\\Mass1", "\\Device\\Mass2" };
+    int i;
     mount_drive(linkName, devName);
+    for (i = 0; i < 3; i++) mount_drive(usbLink[i], usbDev[i]); /* the installer also checks a USB launch.ini */
 }
 
 /* Copies Hdd1:\bt360.log to the first USB drive so users can attach it to a GitHub issue.
@@ -206,7 +210,8 @@ static BOOL copy_log_to_usb(VOID) {
     size_t n;
     BOOL   ok = TRUE;
 
-    static const char* const files[3] = { "Hdd1:\\launch.ini", "Hdd1:\\bt360.log", "Hdd1:\\blue360_update.log" };
+    static const char* const files[4] = { "Hdd1:\\launch.ini", "Usb0:\\launch.ini", "Hdd1:\\bt360.log",
+                                          "Hdd1:\\blue360_update.log" }; /* DashLaunch prefers the USB one */
     int k;
 
     mount_drive(linkName, devName);
@@ -217,7 +222,7 @@ static BOOL copy_log_to_usb(VOID) {
             BLUE360_VERSION, g_ipc.loaded ? "SI" : "NO",
             (GetFileAttributesA("Hdd1:\\bt360.xex") != (DWORD)-1) ? "existe" : "NO existe",
             Inst_PluginBundled() ? "si" : "no");
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
         fprintf(out, "\r\n=== %s\r\n", files[k]);
         in = fopen(files[k], "rb");
         if (in == NULL) {
@@ -1697,6 +1702,7 @@ static DWORD report_build(VOID) {
     static char tail[REPORT_LOG_TAIL + 1];
     static char head[REPORT_LOG_HEAD + 1];
     char dongle[128] = "no detectado";
+    char inis[40] = "";
     char line[512];
     size_t pos = 0, n = 0, h = 0;
     long at = 0, session = -1, tailStart = 0;
@@ -1732,9 +1738,20 @@ static DWORD report_build(VOID) {
         _snprintf_s(dongle, sizeof(dongle), _TRUNCATE, "VID=%04X PID=%04X REV=%04X (plugin)",
                     (unsigned)g_status.dongleVid, (unsigned)g_status.donglePid, (unsigned)g_status.dongleRev);
     }
+    { /* which launch.ini files exist: DashLaunch uses the first (USB before HDD) */
+        const char* p;
+        int i;
+        for (i = 0; (p = Inst_IniPath(i)) != NULL; i++) {
+            if (GetFileAttributesA(p) != (DWORD)-1) {
+                size_t l = strlen(inis);
+                _snprintf_s(inis + l, sizeof(inis) - l, _TRUNCATE, " %.4s", p);
+            }
+        }
+    }
     _snprintf_s(g_report, sizeof(g_report), _TRUNCATE,
                 "Blue360 report\nversion: %s\ndongle: %s\nplugin: %s\nadapter_ready: %s\nstack_working: %s\n"
-                "usb_rejected: %04X:%04X class %02X/%02X/%02X/%02X\nhci_manufacturer: %u\npaired: %lu\nlang: %d\n\n",
+                "usb_rejected: %04X:%04X class %02X/%02X/%02X/%02X\nhci_manufacturer: %u\npaired: %lu\nlang: %d\n"
+                "launch_ini:%s\n\n",
                 BLUE360_VERSION, dongle, g_ipc.loaded ? "si" : "no",
                 (g_ipc.loaded && g_status.dongleReady) ? "si" : "no",
                 (g_ipc.loaded && g_status.btStackWorking) ? "si" : "no",
@@ -1742,7 +1759,7 @@ static DWORD report_build(VOID) {
                 (unsigned)g_usbDiag.skipClass[0], (unsigned)g_usbDiag.skipClass[1],
                 (unsigned)g_usbDiag.skipClass[2], (unsigned)g_usbDiag.skipClass[3],
                 (unsigned)g_usbDiag.hciManufacturer,
-                (unsigned long)g_status.pairedCount, g_langSetting);
+                (unsigned long)g_status.pairedCount, g_langSetting, inis[0] ? inis : " ninguno");
     pos = strlen(g_report);
     if (head[0] != '\0') {
         report_append_redacted(head, strlen(head), g_report, &pos, sizeof(g_report));
