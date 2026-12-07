@@ -43,7 +43,7 @@
     X(S_ROOT_DESC_5,      "¿Algo no funciona? Envíanos tu control o un\nreporte en un minuto y lo arreglamos en la\npróxima versión.", "Something not working? Send us your controller\nor a report in a minute and we fix it in the\nnext version.", "Algo não funciona? Envie seu controle ou um\nrelatório em um minuto e corrigimos na\npróxima versão.") \
     X(S_ROOT_DESC_6,      "Idioma, sonidos del menú, audífonos al\nencender y actualizaciones.", "Language, menu sounds, headphones at\nstartup and updates.", "Idioma, sons do menu, fones ao ligar\ne atualizações.") \
     X(S_ROOT_HINT_PAD,    "¿Un botón de tu control no responde?\nEnvíanoslo desde Ayuda y reportes.", "A button on your controller not responding?\nSend it to us from Help and reports.", "Um botão do seu controle não responde?\nEnvie para nós em Ajuda e relatórios.") \
-    X(S_ROOT_HINT_ADAPTER, "Tu adaptador no termina de iniciar.\nEnvíanos un reporte desde Ayuda y reportes.", "Your adapter does not finish starting.\nSend us a report from Help and reports.", "Seu adaptador não termina de iniciar.\nEnvie um relatório em Ajuda e relatórios.") \
+    X(S_ROOT_HINT_ADAPTER, "Tu adaptador no inicia. Desconéctalo y\nreconéctalo; si sigue, envía un reporte.", "Your adapter won't start. Unplug it, plug\nit back in; if it persists, send a report.", "Seu adaptador não inicia. Desconecte-o e\nreconecte; se continuar, envie um relatório.") \
     X(S_ROOT_STATUS,      "Estado actual", "Current status", "Status atual") \
     X(S_ROOT_BT_FMT,      "Bluetooth: %s", "Bluetooth: %s", "Bluetooth: %s") \
     X(S_ROOT_PADS_FMT,    "Controles conectados: %d de 4", "Controllers connected: %d of 4", "Controles conectados: %d de 4") \

@@ -2039,6 +2039,9 @@ static VOID start_btstack_once(VOID) {
     }
 
     if (!g_btstackPoweredOn) {
+        /* A watchdog restart lands here (halting waits forever on a hung controller, so this power-on
+         * beats the OFF event): left set, the flag would re-power from the next removal and block the watchdog */
+        g_pendingHciSoftReset = FALSE;
         g_btstackPoweredOn = TRUE;
         BtLog_Printf("BTSTACK: Encendiendo controlador (HCI_POWER_ON)...");
         hci_power_control(HCI_POWER_ON);
