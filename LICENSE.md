@@ -1,10 +1,10 @@
 # Licencias / Licensing
 
-## 1. Cambios y código nuevo de este fork (**MIT License**)
+## 1. Código propio de Blue360 (**MIT License**)
 
 Copyright (c) 2026 **Juan Sebastian Rodríguez Casas** (`github.com/sebastian09781`)
 
-Todas las modificaciones, correcciones y archivos nuevos incorporados en este fork (**Blue360** sobre el proyecto base) se distribuyen bajo la licencia **MIT**:
+Todas las modificaciones, correcciones y archivos nuevos incorporados en **Blue360** sobre el proyecto base se distribuyen bajo la licencia **MIT**:
 
 ```text
 MIT License
@@ -34,7 +34,7 @@ SOFTWARE.
 
 ## 2. Proyecto original (**BT360**)
 
-Este proyecto es un fork de **[BT360](https://github.com/Tupapa2712/bt360)** creado por **Tupapa2712**.
+Blue360 tomó como base **[BT360](https://github.com/Tupapa2712/bt360)**, creado por **Tupapa2712**.
 El repositorio original no incluye un archivo `LICENSE`; por lo tanto, el código original procedente de ese proyecto permanece sujeto a los derechos y términos de su autor original.
 
 ---

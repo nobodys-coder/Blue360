@@ -20,7 +20,7 @@
 
 **Blue360** es un plugin y una app para **Xbox 360** con homebrew (**RGH**, **JTAG** o **ABadAvatar**) que te permite usar **controles Bluetooth** (Xbox One/Series, PS3, PS4, PS5, Switch Pro), **controles USB** (hasta **4 jugadores**) y **audífonos o parlantes Bluetooth** directamente en la consola, con un simple adaptador Bluetooth USB.
 
-> Es un fork de **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** mantenido por **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
+> Blue360 tomó como base **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** y hoy es un proyecto independiente (ver **[Equipo](#equipo)**). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
 
 > [!WARNING]
 > **Blue360 está en beta.** Puede tener fallos y, en casos raros, congelar la consola. El caso conocido: **quitar el adaptador Bluetooth con un control conectado congela la consola** (pasa también en versiones anteriores); apaga los controles antes de sacarlo.
@@ -149,10 +149,13 @@ manager\build_manager.bat      :: Compila el Manager -> build\bt360_manager.xex
 
 ---
 
+## Equipo
+
+- **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — creador y mantenedor de **Blue360**.
+- **[Tupapa2712](https://github.com/Tupapa2712)** — autor de **[BT360](https://github.com/Tupapa2712/bt360)**, la base sobre la que se construyó Blue360.
+
 ## Créditos y licencias
 
-- **[Tupapa2712 — BT360](https://github.com/Tupapa2712/bt360)** — proyecto original en el que se basa este fork.
-- **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — mantenimiento y mejoras de este fork (**Blue360**).
 - **[BlueKitchen BTstack](https://github.com/bluekitchen/btstack)** — pila Bluetooth (`third_party/btstack/LICENSE`). Gratuita **únicamente para uso personal y no comercial**.
 - **Bluedroid SBC** — códec de audio Bluetooth A2DP.
 - **BlueRetro** — referencia de parámetros de enlace CSR8510.
@@ -162,6 +165,6 @@ manager\build_manager.bat      :: Compila el Manager -> build\bt360_manager.xex
 - **[Selawik](https://github.com/microsoft/Selawik)** (SIL OFL 1.1), **Material Design Icons** y **Simple Icons** — tipografía e íconos.
 - **Dibujo del control de Xbox 360:** **Grumbel** ([Open Clip Art](https://openclipart.org/), dominio público **CC0**, `tools/icons/xbox360_gamepad_cc0.svg`).
 
-Consulta **[LICENSE.md](LICENSE.md)** para el detalle completo de licencias (los cambios de este fork se publican bajo licencia **MIT**; el proyecto original de Tupapa2712 conserva sus términos originales y BTstack requiere licencia comercial si se usa con fines comerciales).
+Consulta **[LICENSE.md](LICENSE.md)** para el detalle completo de licencias (el código propio de Blue360 se publica bajo licencia **MIT**; el código tomado de BT360 de Tupapa2712 conserva sus términos originales y BTstack requiere licencia comercial si se usa con fines comerciales).
 
 *Xbox y Xbox 360 son marcas registradas de Microsoft Corporation. Este proyecto no está afiliado ni respaldado por Microsoft.*
