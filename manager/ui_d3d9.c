@@ -595,6 +595,15 @@ VOID Ui_DrawColorLogoRect(float x, float y, float w, float h, DWORD tint) {
                     tint, tint, tint, tint, 2);
 }
 
+VOID Ui_DrawColorPhoto(float x, float y, float size, DWORD tint) {
+    push_quad4_mode(x, y, size, size,
+                    (float)UI_COLOR_PHOTO_X / (float)UI_COLOR_ATLAS_W,
+                    (float)UI_COLOR_PHOTO_Y / (float)UI_COLOR_ATLAS_H,
+                    (float)(UI_COLOR_PHOTO_X + UI_COLOR_PHOTO_S) / (float)UI_COLOR_ATLAS_W,
+                    (float)(UI_COLOR_PHOTO_Y + UI_COLOR_PHOTO_S) / (float)UI_COLOR_ATLAS_H,
+                    tint, tint, tint, tint, 2);
+}
+
 VOID Ui_DrawColorLogo(float x, float y, float size, DWORD tint) {
     float h = size * ((float)UI_COLOR_LOGO_H / (float)UI_COLOR_LOGO_W);
     Ui_DrawColorLogoRect(x, y + (size - h) * 0.5f, size, h, tint);

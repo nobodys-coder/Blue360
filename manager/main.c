@@ -832,13 +832,20 @@ static VOID draw_legend(const LEGEND_ITEM* items, int count) {
         x += Ui_MeasureText(UI_FONT_BODY, items[i].label) + 26.0f;
     }
 
-    /* Right side subtle status toast */
+    /* Right side subtle status toast; otherwise the creator signature, if the legend leaves room */
     if (now < g_toastUntil && g_toastMsg[0] != '\0') {
         float tw = Ui_MeasureText(UI_FONT_BODY, g_toastMsg) + 28.0f;
         float tx = PANEL_X + PANEL_W - tw;
         Ui_FillRect(tx, LEGEND_Y - 2.0f, tw, 32.0f, T->modalBg);
         Ui_DrawBorder(tx, LEGEND_Y - 2.0f, tw, 32.0f, 1.5f, XCOL_GREEN);
         Ui_DrawTextCenter(UI_FONT_BODY, tx + tw * 0.5f, LEGEND_Y + 2.0f, T->modalText, g_toastMsg);
+    } else {
+        char sig[64];
+        _snprintf_s(sig, sizeof(sig), _TRUNCATE, "Blue360 v" BLUE360_VERSION "  •  %s", L(S_BYLINE));
+        if (x + 24.0f < PANEL_X + PANEL_W - Ui_MeasureText(UI_FONT_CAPTION, sig)) {
+            Ui_DrawTextRight(UI_FONT_CAPTION, PANEL_X + PANEL_W, LEGEND_Y + 7.0f,
+                             (T->headerSub & 0x00FFFFFFu) | 0x99000000u, sig);
+        }
     }
 }
 
@@ -2481,6 +2488,7 @@ static VOID draw_wizard(VOID) {
         Ui_DrawColorLogoRect(lx + (LEFT_W - lw) * 0.5f, PANEL_Y + 46.0f, lw, lh, 0xFFFFFFFFu);
     }
     Ui_DrawTextCenter(UI_FONT_CAPTION, lx + LEFT_W * 0.5f, PANEL_Y + 402.0f, 0xE6FFFFFFu, "v" BLUE360_VERSION);
+    Ui_DrawTextCenter(UI_FONT_CAPTION, lx + LEFT_W * 0.5f, PANEL_Y + 424.0f, 0xFFFFFFFFu, L(S_BYLINE));
 
     /* Right: the current step (dark ink on ivory panel) */
     title = (g_wiz == WIZ_WELCOME) ? L(S_WIZ_TITLE) : (g_wiz == WIZ_NOPLUGIN) ? L(S_WIZ_STEP1)
@@ -2663,16 +2671,19 @@ static VOID draw_screen_options(VOID) {
     } else if (cur == OI_ABOUT) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 28.0f, T->rightText, L(S_OPT_ABOUT));
         Ui_FillRect(rx, PANEL_Y + 66.0f, rw, 1.0f, 0x44FFFFFFu);
-        Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 80.0f, T->rightText, L(S_ABOUT_LINE));
-        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 110.0f, T->rightSub, L(S_ABOUT_BY));
-        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 214.0f, T->rightText, L(S_QR_HINT));
+        /* Creator card, gamercard style: photo tile (native 80 px), name and role */
+        Ui_DrawColorPhoto(rx, PANEL_Y + 82.0f, 80.0f, 0xFFFFFFFFu);
+        Ui_DrawBorder(rx, PANEL_Y + 82.0f, 80.0f, 80.0f, 1.0f, 0x88FFFFFFu);
+        Ui_DrawText(UI_FONT_BODY, rx + 96.0f, PANEL_Y + 84.0f, T->rightText, "Juan Sebastian\nRodríguez Casas");
+        Ui_DrawText(UI_FONT_CAPTION, rx + 96.0f, PANEL_Y + 134.0f, T->rightSub, L(S_ABOUT_ROLE));
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 178.0f, T->rightText, L(S_QR_HINT));
         /* QR (148 px, 4 px modules incl. quiet zone) at native size, right of the author text: white square, dark modules */
         Ui_FillRect(rx + rw - 148.0f, PANEL_Y + 74.0f, 148.0f, 148.0f, 0xFFFFFFFFu);
         Ui_DrawIconRect(UI_ICON_QR_GITHUB, rx + rw - 148.0f, PANEL_Y + 74.0f, 148.0f, 148.0f, 0xFF000000u);
-        Ui_FillRect(rx, PANEL_Y + 268.0f, rw, 1.0f, 0x33FFFFFFu);
-        Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 276.0f, T->rightText, L(S_CREDITS_TITLE));
-        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 304.0f, T->rightSub, L(S_CREDITS_LIST));
-        Ui_DrawTextF(UI_FONT_CAPTION, rx, PANEL_Y + 440.0f, T->rightSub, L(S_ABOUT_ADAPTER_FMT),
+        Ui_FillRect(rx, PANEL_Y + 236.0f, rw, 1.0f, 0x33FFFFFFu);
+        Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 246.0f, T->rightText, L(S_CREDITS_TITLE));
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 274.0f, T->rightSub, L(S_CREDITS_LIST));
+        Ui_DrawTextF(UI_FONT_CAPTION, rx, PANEL_Y + 430.0f, T->rightSub, L(S_ABOUT_ADAPTER_FMT),
                      (g_ipc.loaded && g_status.dongleReady) ? L(S_CONNECTED) : L(S_NOT_DETECTED),
                      (unsigned long)g_status.pairedCount);
     } else if (cur == OI_UPD) {

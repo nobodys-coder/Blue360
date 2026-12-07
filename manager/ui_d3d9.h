@@ -91,6 +91,7 @@ VOID  Ui_DrawColorPad(float x, float y, float w, float h, DWORD tint); /* Defaul
 VOID  Ui_DrawColorPadType(UINT padIdx, float x, float y, float w, float h, DWORD tint); /* 0..4 normalized 360x240 */
 VOID  Ui_DrawColorLogo(float x, float y, float size, DWORD tint);       /* Blue360 stacked lockup (square fit) */
 VOID  Ui_DrawColorLogoRect(float x, float y, float w, float h, DWORD tint); /* Blue360 stacked lockup at exact aspect */
+VOID  Ui_DrawColorPhoto(float x, float y, float size, DWORD tint);        /* creator gamerpic (About), native 80 px */
 
 VOID  Ui_DrawRoL(float x, float y, float size, int playerIdx, BOOL active, DWORD activeCol, DWORD ringCol);
 VOID  Ui_DrawXboxBtn(float x, float y, float size, const char* label, DWORD faceCol);

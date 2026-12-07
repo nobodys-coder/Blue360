@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_H = os.path.join(ROOT, "manager", "ui_color_atlas.h")
 OUT_PNG = os.path.join(ROOT, "build", "color_sprites_preview.png")
 WELCOME_LOGO = os.path.join(ROOT, "assets", "aurora", "welcome_lockup.png")
+CREATOR_PHOTO = os.path.join(ROOT, "assets", "aurora", "creator_gamerpic.png")  # About gamercard, 80x80
 PADS_DIR = os.path.join(ROOT, "tools", "icons", "pads")
 FONT_BOLD = os.path.join(ROOT, "tools", "fonts", "selawkb.ttf")
 
@@ -306,6 +307,12 @@ def main():
     # Blue360 stacked crystal welcome lockup
     sheet.alpha_composite(logo, (0, LOGO_Y))
 
+    # Creator gamerpic in the free space right of the lockup
+    photo = Image.open(CREATOR_PHOTO).convert("RGBA")
+    photo_x, photo_s = logo_w + 8, photo.width
+    assert photo.size == (photo_s, photo_s) and photo_x + photo_s <= ATLAS_W and photo_s <= logo_h
+    sheet.alpha_composite(photo, (photo_x, LOGO_Y))
+
     os.makedirs(os.path.dirname(OUT_PNG), exist_ok=True)
     sheet.save(OUT_PNG)
 
@@ -345,6 +352,10 @@ def main():
         f.write(f"#define UI_COLOR_LOGO_Y     {LOGO_Y}u\n")
         f.write(f"#define UI_COLOR_LOGO_W     {logo_w}u\n")
         f.write(f"#define UI_COLOR_LOGO_H     {logo_h}u\n")
+        f.write(f"/* Creator gamerpic (assets/aurora/creator_gamerpic.png) at ({photo_x}, {LOGO_Y}) */\n")
+        f.write(f"#define UI_COLOR_PHOTO_X    {photo_x}u\n")
+        f.write(f"#define UI_COLOR_PHOTO_Y    {LOGO_Y}u\n")
+        f.write(f"#define UI_COLOR_PHOTO_S    {photo_s}u\n")
         f.write(f"#define UI_COLOR_RLE_SIZE   {len(rle)}u\n\n")
         f.write(f"static const uint8_t g_uiColorAtlasRle[{len(rle)}] = {{\n")
         for off in range(0, len(rle), 16):
