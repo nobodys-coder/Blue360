@@ -20,7 +20,7 @@
 
 **Blue360** es un plugin y una app para **Xbox 360** con homebrew (**RGH**, **JTAG** o **ABadAvatar**) que te permite usar **controles Bluetooth** (Xbox One/Series, PS3, PS4, PS5, Switch Pro), **controles USB** (hasta **4 jugadores**) y **audífonos o parlantes Bluetooth** directamente en la consola, con un simple adaptador Bluetooth USB.
 
-> Blue360 tomó como base **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** y hoy es un proyecto independiente (ver **[Equipo](#equipo)**). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
+> Blue360 tomó como base **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** y hoy es un proyecto independiente mantenido por **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
 
 > [!WARNING]
 > **Blue360 está en beta.** Puede tener fallos y, en casos raros, congelar la consola. El caso conocido: **quitar el adaptador Bluetooth con un control conectado congela la consola** (pasa también en versiones anteriores); apaga los controles antes de sacarlo.
@@ -149,13 +149,10 @@ manager\build_manager.bat      :: Compila el Manager -> build\bt360_manager.xex
 
 ---
 
-## Equipo
-
-- **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — creador y mantenedor de **Blue360**.
-- **[Tupapa2712](https://github.com/Tupapa2712)** — autor de **[BT360](https://github.com/Tupapa2712/bt360)**, la base sobre la que se construyó Blue360.
-
 ## Créditos y licencias
 
+- **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — creador y mantenedor de **Blue360**.
+- **[Tupapa2712 — BT360](https://github.com/Tupapa2712/bt360)** — proyecto que Blue360 tomó como base.
 - **[BlueKitchen BTstack](https://github.com/bluekitchen/btstack)** — pila Bluetooth (`third_party/btstack/LICENSE`). Gratuita **únicamente para uso personal y no comercial**.
 - **Bluedroid SBC** — códec de audio Bluetooth A2DP.
 - **BlueRetro** — referencia de parámetros de enlace CSR8510.

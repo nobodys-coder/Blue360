@@ -20,7 +20,7 @@
 
 **Blue360** is a free, open-source plugin and companion app for homebrew **Xbox 360** consoles (**RGH**, **JTAG**, and **ABadAvatar**). Plug in a USB Bluetooth adapter to use **Bluetooth controllers** (up to 4 players), **wired USB controllers**, and **Bluetooth headphones or speakers** in any game and dashboard.
 
-> Blue360 was built on **[BT360 by Tupapa2712](https://github.com/Tupapa2712/bt360)** as its base and is now an independent project (see **[Team](#team)**). Filenames (`bt360.xex`, `bt360_theme.cfg`, etc.) keep their original names so existing `launch.ini` configs and pairings continue working.
+> Blue360 was built on **[BT360 by Tupapa2712](https://github.com/Tupapa2712/bt360)** as its base and is now an independent project maintained by **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Filenames (`bt360.xex`, `bt360_theme.cfg`, etc.) keep their original names so existing `launch.ini` configs and pairings continue working.
 
 > [!WARNING]
 > **Blue360 is in beta.** It may have bugs and, in rare cases, freeze the console. Known case: **unplugging the Bluetooth adapter while a controller is connected freezes the console** (older versions do it too); turn your controllers off before unplugging it.
@@ -44,11 +44,6 @@
 - **Power off Bluetooth pad:** hold the **Guide / PS button for 2.5 seconds**.
 - **PS3 DualShock 3 pairing:** plug in via USB cable for 2–3 seconds first, unplug, then press **PS**.
 - **Logs (`Hdd1:\bt360.log`):** turn off Bluetooth headphones before copying the log over FTP.
-
-## Team
-
-- **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — creator and maintainer of **Blue360**.
-- **[Tupapa2712](https://github.com/Tupapa2712)** — author of **[BT360](https://github.com/Tupapa2712/bt360)**, the base Blue360 was built on.
 
 ## Licensing & Credits
 
