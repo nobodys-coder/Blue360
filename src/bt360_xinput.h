@@ -52,9 +52,14 @@ VOID BtXInput_NotifyAscii(const char* ascii);
 BOOL BtXInput_PollQuickScanCombo(VOID);
 
 /* Guide-open-only audio volume control (XamIsUIActive ord 748, 0% game interference!):
- * Open Xbox Guide -> Right Stick Up (+5%), Right Stick Down (-5%), Right Stick Click (Mute).
+ * Open Xbox Guide -> Right Stick Up (+5%), Right Stick Down (-5%), Right Stick Click (Mute, on release).
  * Returns: 0 = none, 1 = Vol Up, -1 = Vol Down, 2 = Toggle Mute */
 int  BtXInput_PollAudioHotkey(VOID);
+
+/* Guide-open-only music control: Right Stick Right / Left (next / previous), RS Click held 0.7 s (play/pause),
+ * LT / RT held + Right Stick Up / Down (game / music volume).
+ * Call after BtXInput_PollAudioHotkey. Returns 0 or a BT360_MUSIC_* command. */
+DWORD BtXInput_PollMusicHotkey(VOID);
 
 #ifdef __cplusplus
 }

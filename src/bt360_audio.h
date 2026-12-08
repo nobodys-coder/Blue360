@@ -33,6 +33,8 @@ VOID  BtAudio_NotifyVolume(DWORD volume0to100, BOOL muted);
 VOID  BtAudio_GetStatus(BT360_IPC_AUDIO_STATUS* outStatus);
 uint8_t BtAudio_GetState(VOID);
 
+uint16_t BtAudio_GetSampleRate(VOID); /* A2DP stream rate: 44100 or 48000 */
+
 #ifdef __cplusplus
 }
 #endif

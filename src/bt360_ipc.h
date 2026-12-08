@@ -209,6 +209,40 @@ typedef struct _BT360_IPC_RAW_CAPTURE {
 #define BT360_ORD_PLAY_TEST_TONE      24u
 #define BT360_ORD_GET_USB_DIAG        25u
 #define BT360_ORD_GET_RAW_CAPTURE     26u
+#define BT360_ORD_MUSIC_COMMAND       27u /* added in the music prototype: older plugins lack it */
+#define BT360_ORD_MUSIC_GET_STATUS    28u /* music prototype too */
+
+/* Music folder player commands (ordinal 27). The folder lives in Hdd1:\bt360_music.cfg (text, e.g. Hdd1:\Music). */
+#define BT360_MUSIC_PLAY              1u  /* scan the folder and play it from the first song */
+#define BT360_MUSIC_NEXT              2u  /* next song; starts the folder when nothing is playing */
+#define BT360_MUSIC_PREV              3u
+#define BT360_MUSIC_PAUSE             4u  /* pause / resume; starts the folder when nothing is playing */
+#define BT360_MUSIC_SHUFFLE           5u  /* shuffle on / off */
+#define BT360_MUSIC_VOL_UP            6u  /* music volume +5% */
+#define BT360_MUSIC_VOL_DOWN          7u
+#define BT360_MUSIC_GAME_VOL_UP       8u  /* game audio volume +5% (what the console plays, in the headset) */
+#define BT360_MUSIC_GAME_VOL_DOWN     9u
+
+#define BT360_MUSIC_LEVELS            32u
+#define BT360_MUSIC_STATE_STOPPED     0u
+#define BT360_MUSIC_STATE_PLAYING     1u
+#define BT360_MUSIC_STATE_PAUSED      2u
+
+/* Ordinal 28. Strings are UTF-8. Asking for it keeps the plugin refreshing it (every 0.5 s) for 3 s. */
+typedef struct _BT360_IPC_MUSIC_STATUS {
+    uint32_t structSize;       /* sizeof(BT360_IPC_MUSIC_STATUS) as filled by the plugin */
+    uint32_t state;            /* BT360_MUSIC_STATE_* */
+    uint32_t shuffle;
+    uint32_t index;            /* 1-based song number in the folder, 0 = unknown */
+    uint32_t count;            /* songs found in the folder */
+    uint32_t elapsedMs;        /* counted by the plugin while playing */
+    uint32_t durationMs;       /* 0 = unknown */
+    uint32_t musicVol;         /* 0..100 */
+    uint8_t  levels[BT360_MUSIC_LEVELS]; /* headset output level history, oldest first, 0..100 */
+    char     title[64];
+    char     artist[64];       /* the song's folder name ("" at the top of the folder) */
+    uint32_t gameVol;          /* 0..100 */
+} BT360_IPC_MUSIC_STATUS;
 
 #ifdef __cplusplus
 extern "C" {
@@ -242,6 +276,8 @@ BOOL  Bt360Ipc_SetAudioCapture(BOOL enable);
 BOOL  Bt360Ipc_PlayTestTone(VOID);
 BOOL  Bt360Ipc_GetUsbDiag(BT360_IPC_USB_DIAG* outDiag);
 BOOL  Bt360Ipc_GetRawCapture(DWORD userIndex, BT360_IPC_RAW_CAPTURE* outCapture);
+BOOL  Bt360Ipc_MusicCommand(DWORD cmd);
+BOOL  Bt360Ipc_MusicGetStatus(BT360_IPC_MUSIC_STATUS* outStatus);
 
 #ifdef __cplusplus
 }

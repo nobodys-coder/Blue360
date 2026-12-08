@@ -30,18 +30,20 @@
     X(S_TITLE_ROOT,       "Configuración de Bluetooth", "Bluetooth Settings", "Configurações de Bluetooth") \
     X(S_ROOT_LBL_0,       "Dispositivos Bluetooth", "Bluetooth Devices", "Dispositivos Bluetooth") \
     X(S_ROOT_LBL_1,       "Audio inalámbrico", "Wireless Audio", "Áudio sem fio") \
-    X(S_ROOT_LBL_2,       "Controles conectados", "Connected Controllers", "Controles conectados") \
-    X(S_ROOT_LBL_3,       "Asignación de botones", "Button Mapping", "Mapeamento de botões") \
-    X(S_ROOT_LBL_4,       "Probador de control", "Controller Test", "Teste do controle") \
-    X(S_ROOT_LBL_5,       "Ayuda y reportes", "Help and reports", "Ajuda e relatórios") \
-    X(S_ROOT_LBL_6,       "Opciones", "Options", "Opções") \
+    X(S_ROOT_LBL_2,       "Música", "Music", "Música") \
+    X(S_ROOT_LBL_3,       "Controles conectados", "Connected Controllers", "Controles conectados") \
+    X(S_ROOT_LBL_4,       "Asignación de botones", "Button Mapping", "Mapeamento de botões") \
+    X(S_ROOT_LBL_5,       "Probador de control", "Controller Test", "Teste do controle") \
+    X(S_ROOT_LBL_6,       "Ayuda y reportes", "Help and reports", "Ajuda e relatórios") \
+    X(S_ROOT_LBL_7,       "Opciones", "Options", "Opções") \
     X(S_ROOT_DESC_0,      "Busca, conecta u olvida tus controles y\naudífonos Bluetooth.", "Search, connect or forget your Bluetooth\ncontrollers and headsets.", "Procure, conecte ou esqueça seus controles\ne fones Bluetooth.") \
     X(S_ROOT_DESC_1,      "Ajusta el volumen, silencia o prueba el sonido\nde tus audífonos.", "Adjust the volume, mute or test the sound\nof your headset.", "Ajuste o volume, silencie ou teste o som\ndo seu fone.") \
-    X(S_ROOT_DESC_2,      "Mira qué controles están conectados, su batería\ny prueba la vibración.", "See which controllers are connected, their\nbattery, and test vibration.", "Veja quais controles estão conectados, a\nbateria e teste a vibração.") \
-    X(S_ROOT_DESC_3,      "Cambia qué hace cada botón o ajusta la\nsensibilidad de las palancas.", "Change what each button does or adjust\nthe stick sensitivity.", "Altere a função de cada botão ou ajuste a\nsensibilidade das alavancas.") \
-    X(S_ROOT_DESC_4,      "Prueba cada botón, gatillo y palanca para\ncomprobar que tu control funciona bien.", "Test every button, trigger and stick to\nmake sure your controller works.", "Teste cada botão, gatilho e alavanca para\nconferir se o controle funciona bem.") \
-    X(S_ROOT_DESC_5,      "¿Algo no funciona? Envíanos tu control o un\nreporte en un minuto y lo arreglamos en la\npróxima versión.", "Something not working? Send us your controller\nor a report in a minute and we fix it in the\nnext version.", "Algo não funciona? Envie seu controle ou um\nrelatório em um minuto e corrigimos na\npróxima versão.") \
-    X(S_ROOT_DESC_6,      "Idioma, sonidos del menú, audífonos al\nencender y actualizaciones.", "Language, menu sounds, headphones at\nstartup and updates.", "Idioma, sons do menu, fones ao ligar\ne atualizações.") \
+    X(S_ROOT_DESC_2,      "Tus MP3 del disco duro o de una USB en los\naudífonos, también con la app cerrada.", "Your MP3s from the hard drive or a USB drive\non your headset, even with the app closed.", "Suas MP3 do disco rígido ou de um pendrive\nno fone, mesmo com o app fechado.") \
+    X(S_ROOT_DESC_3,      "Mira qué controles están conectados, su batería\ny prueba la vibración.", "See which controllers are connected, their\nbattery, and test vibration.", "Veja quais controles estão conectados, a\nbateria e teste a vibração.") \
+    X(S_ROOT_DESC_4,      "Cambia qué hace cada botón o ajusta la\nsensibilidad de las palancas.", "Change what each button does or adjust\nthe stick sensitivity.", "Altere a função de cada botão ou ajuste a\nsensibilidade das alavancas.") \
+    X(S_ROOT_DESC_5,      "Prueba cada botón, gatillo y palanca para\ncomprobar que tu control funciona bien.", "Test every button, trigger and stick to\nmake sure your controller works.", "Teste cada botão, gatilho e alavanca para\nconferir se o controle funciona bem.") \
+    X(S_ROOT_DESC_6,      "¿Algo no funciona? Envíanos tu control o un\nreporte en un minuto y lo arreglamos en la\npróxima versión.", "Something not working? Send us your controller\nor a report in a minute and we fix it in the\nnext version.", "Algo não funciona? Envie seu controle ou um\nrelatório em um minuto e corrigimos na\npróxima versão.") \
+    X(S_ROOT_DESC_7,      "Idioma, sonidos del menú, audífonos al\nencender y actualizaciones.", "Language, menu sounds, headphones at\nstartup and updates.", "Idioma, sons do menu, fones ao ligar\ne atualizações.") \
     X(S_ROOT_HINT_PAD,    "¿Un botón de tu control no responde?\nEnvíanoslo desde Ayuda y reportes.", "A button on your controller not responding?\nSend it to us from Help and reports.", "Um botão do seu controle não responde?\nEnvie para nós em Ajuda e relatórios.") \
     X(S_ROOT_HINT_ADAPTER, "Tu adaptador no inicia. Desconéctalo y\nreconéctalo; si sigue, envía un reporte.", "Your adapter won't start. Unplug it, plug\nit back in; if it persists, send a report.", "Seu adaptador não inicia. Desconecte-o e\nreconecte; se continuar, envie um relatório.") \
     X(S_ROOT_STATUS,      "Estado actual", "Current status", "Status atual") \
@@ -97,6 +99,28 @@
     X(S_AUD_ROW_GAME,     "Sonido de juegos y menús", "Game and menu sound", "Som de jogos e menus") \
     X(S_AUD_ROW_TEST,     "Melodía de prueba", "Test melody", "Melodia de teste") \
     X(S_AUD_ROW_DISC,     "Desconectar audífonos", "Disconnect headset", "Desconectar fone") \
+    X(S_FOLDER,           "Carpeta", "Folder", "Pasta") \
+    X(S_PAUSE,            "Pausa", "Pause", "Pausa") \
+    X(S_TRACK,            "Canción", "Song", "Música") \
+    X(S_MUS_NOW,          "REPRODUCIENDO", "NOW PLAYING", "TOCANDO") \
+    X(S_MUS_PAUSED,       "EN PAUSA", "PAUSED", "PAUSADO") \
+    X(S_MUS_IDLE,         "Nada sonando", "Nothing playing", "Nada tocando") \
+    X(S_MUS_IDLE_HINT,    "Pulsa A para reproducir %.60s", "Press A to play %.60s", "Aperte A para tocar %.60s") \
+    X(S_MUS_POS_FMT,      "%.40s  •  %lu de %lu", "%.40s  •  %lu of %lu", "%.40s  •  %lu de %lu") \
+    X(S_MUS_VOL_FMT,      "Música %lu%%", "Music %lu%%", "Música %lu%%") \
+    X(S_MUS_HEADSET_FMT,  "Audífonos %u%%", "Headset %u%%", "Fone %u%%") \
+    X(S_MUS_NO_HEADSET,   "Sin audífonos", "No headset", "Sem fone") \
+    X(S_MUS_GAME_FMT,     "Juego %lu%%", "Game %lu%%", "Jogo %lu%%") \
+    X(S_GAME,             "Juego", "Game", "Jogo") \
+    X(S_UP_DOWN,          "Arr / Abj", "Up / Down", "Cima / Baixo") \
+    X(S_MUS_GUIDE_HINT,   "En la Guía Xbox, mantén LT (juego) o RT (música) y mueve la palanca derecha arriba o abajo", "In the Xbox Guide, hold LT (game) or RT (music) and move the right stick up or down", "No Guia Xbox, segure LT (jogo) ou RT (música) e mova a alavanca direita para cima ou para baixo") \
+    X(S_MUS_SHUFFLE_ON,   "ALEATORIO", "SHUFFLE", "ALEATÓRIO") \
+    X(S_SHUFFLE,          "Aleatorio", "Shuffle", "Aleatório") \
+    X(S_MUSIC_KB_TITLE,   "Carpeta de música", "Music folder", "Pasta de música") \
+    X(S_MUSIC_KB_DESC,    "Escribe la ruta, por ejemplo Hdd1:\\Music o Usb0:\\Music", "Type the path, for example Hdd1:\\Music or Usb0:\\Music", "Digite o caminho, por exemplo Hdd1:\\Music ou Usb0:\\Music") \
+    X(S_T_MUSIC_PLAY,     "Buscando canciones...", "Looking for songs...", "Procurando músicas...") \
+    X(S_T_MUSIC_SAVED,    "Carpeta de música guardada", "Music folder saved", "Pasta de música salva") \
+    X(S_T_MUSIC_OLD,      "Actualiza el plugin para usar la música", "Update the plugin to use music", "Atualize o plugin para usar a música") \
     X(S_ON,               "Activado", "On", "Ativado") \
     X(S_OFF,              "Apagado", "Off", "Desativado") \
     X(S_PLAYING,          "Sonando", "Playing", "Tocando") \
@@ -113,7 +137,7 @@
     X(S_AUD_DESC_3,       "Reproduce una melodía corta: primero suena\na la izquierda, luego a la derecha y al\nfinal en ambos lados.", "Plays a short melody: first on the left,\nthen on the right, and finally on\nboth sides.", "Toca uma melodia curta: primeiro à\nesquerda, depois à direita e por fim\nnos dois lados.") \
     X(S_AUD_DESC_4,       "Desconecta los audífonos. Puedes volver a\nconectarlos desde Dispositivos Bluetooth.", "Disconnects the headset. You can connect\nit again from Bluetooth Devices.", "Desconecta o fone. Você pode conectá-lo\nde novo em Dispositivos Bluetooth.") \
     X(S_SHORTCUTS_TITLE,  "Atajos en cualquier juego", "Shortcuts in any game", "Atalhos em qualquer jogo") \
-    X(S_SHORTCUTS_BODY,   "Abre la Guía Xbox y usa:\n• Palanca derecha arriba/abajo: volumen\n• Presionar palanca derecha: silenciar", "Open the Xbox Guide and use:\n• Right stick up/down: volume\n• Press right stick: mute", "Abra o Guia Xbox e use:\n• Alavanca direita cima/baixo: volume\n• Pressionar alavanca direita: silenciar") \
+    X(S_SHORTCUTS_BODY,   "Abre la Guía Xbox y usa:\n• Palanca derecha arriba/abajo: volumen\n• Presionar palanca derecha: silenciar\n• Palanca derecha a los lados: otra canción\n• Mantener presionada la palanca: pausa", "Open the Xbox Guide and use:\n• Right stick up/down: volume\n• Press right stick: mute\n• Right stick left/right: change song\n• Hold the right stick down: pause", "Abra o Guia Xbox e use:\n• Alavanca direita cima/baixo: volume\n• Pressionar alavanca direita: silenciar\n• Alavanca direita para os lados: outra música\n• Segurar a alavanca pressionada: pausa") \
     X(S_LEFT_RIGHT,       "Izq / Der", "Left / Right", "Esq / Dir") \
     X(S_T_MELODY,         "Melodía: izquierda, derecha y ambos", "Melody: left, right, then both", "Melodia: esquerda, direita e ambos") \
     /* --- Controllers --- */ \

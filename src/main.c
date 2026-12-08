@@ -4,6 +4,7 @@
 #include "bt360_xinput.h"
 #include "bt360_audio.h"
 #include "bt360_host.h"
+#include "bt360_music.h"
 #include "hci_transport_xb360.h"
 #include "btstack_port_xb360.h"
 
@@ -68,6 +69,7 @@ static VOID BtWorkerThread(PVOID Param) {
 
     BtXInput_Init();
     BtHost_Init();
+    BtMusic_Init();
     BtLog_FlushToDisk();
 
     while (g_workerRunning) {
@@ -77,6 +79,7 @@ static VOID BtWorkerThread(PVOID Param) {
         BtUsb_PollPassive();
         BtPort_RunLoopTick();
         BtHost_TickPassive();
+        BtMusic_TickPassive(); /* after BtHost_TickPassive: it reads the long RS press the audio hotkey saw */
         BtUsb_LogStuckTransfers();
         if (!guardsArmed && (now - startTick) >= 60000u) {
             guardsArmed = TRUE;

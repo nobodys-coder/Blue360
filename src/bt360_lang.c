@@ -35,7 +35,14 @@ static const char* const g_langStr[BL_COUNT][3] = {
       "Seu adaptador s\xF3 aceita 1 controle BLE. Desconecte o outro para usar %s" },
     { "Control USB no disponible: con\xE9" "ctalo antes que los Bluetooth (o reinicia la consola)",
       "USB controller unavailable: plug it in before the Bluetooth ones (or restart the console)",
-      "Controle USB indispon\xED" "vel: conecte-o antes dos Bluetooth (ou reinicie o console)" }
+      "Controle USB indispon\xED" "vel: conecte-o antes dos Bluetooth (ou reinicie o console)" },
+    { "Sonando: %s",                                    "Now playing: %s",                               "Tocando: %s" },
+    { "No hay canciones MP3 en %s",                     "No MP3 songs in %s",                            "Nenhuma m\xFA" "sica MP3 em %s" },
+    { "M\xFA" "sica en pausa",                          "Music paused",                                  "M\xFA" "sica pausada" },
+    { "Orden aleatorio activado",                       "Shuffle on",                                    "Ordem aleat\xF3" "ria ativada" },
+    { "Orden aleatorio desactivado",                    "Shuffle off",                                   "Ordem aleat\xF3" "ria desativada" },
+    { "No se pudo reproducir la m\xFA" "sica (error %lu)", "Could not play the music (error %lu)",         "N\xE3" "o foi poss\xED" "vel tocar a m\xFA" "sica (erro %lu)" },
+    { "M\xFA" "sica %lu%%  \xB7  Juego %lu%%",          "Music %lu%%  \xB7  Game %lu%%",                 "M\xFA" "sica %lu%%  \xB7  Jogo %lu%%" }
 };
 
 static uint8_t g_langCached  = BT_LANG_ES;

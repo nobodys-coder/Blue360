@@ -3,6 +3,7 @@
 #include "bt360_log.h"
 #include "bt360_xinput.h"
 #include "bt360_lang.h"
+#include "bt360_music.h"
 #include "krnl_usbd.h"
 #include "hci.h"
 
@@ -603,6 +604,11 @@ static VOID mec_stop_if_active(VOID) {
     }
 }
 
+/* The music player's songs, at the headset volume times the music volume */
+static VOID mix_music(int16_t* dstStereo, uint16_t numFrames, uint32_t gainQ15) {
+    BtMusic_Mix(dstStereo, numFrames, (gainQ15 * (uint32_t)g_volGainQ15[BtMusic_GetVolume()]) >> 15);
+}
+
 /* Fill numFrames stereo int16_t samples from test tone or MEC ring buffer, then apply PCM volume & Mute */
 static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
     uint16_t i;
@@ -612,6 +618,7 @@ static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
      * (ZERO double attenuation, full 16-bit SNR into SBC!). Otherwise apply perceptual Q15 curve. */
     BOOL     hwAbsVol  = g_avrcpAbsVolActive;
     uint32_t gainQ15   = 32768u;
+    uint32_t gameQ15;  /* the console's audio: headset volume x game volume */
 
     if (vol > 100u) vol = 100u;
     if (mut || vol == 0u) {
@@ -619,10 +626,12 @@ static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
     } else if (!hwAbsVol && vol < 100u) {
         gainQ15 = (uint32_t)g_volGainQ15[vol];
     }
+    gameQ15 = (gainQ15 * (uint32_t)g_volGainQ15[BtMusic_GetGameVolume()]) >> 15;
 
     /* Test jingle replaces game audio while it plays; otherwise synth voices (volume tick) mix on top */
     if (g_testToneActive || !g_captureEnabled || !g_mecActive) {
         memset(dstStereo, 0, (size_t)numFrames * 4u);
+        if (!g_testToneActive) mix_music(dstStereo, numFrames, gainQ15);
         synth_mix(dstStereo, numFrames, gainQ15);
         return;
     }
@@ -646,12 +655,12 @@ static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
                 } else {
                     g_audioUnderruns++;
                 }
-                if (gainQ15 == 0u) {
+                if (gameQ15 == 0u) {
                     l = 0;
                     r = 0;
-                } else if (gainQ15 < 32768u) {
-                    l = (int16_t)(((int32_t)l * (int32_t)gainQ15) >> 15);
-                    r = (int16_t)(((int32_t)r * (int32_t)gainQ15) >> 15);
+                } else if (gameQ15 < 32768u) {
+                    l = (int16_t)(((int32_t)l * (int32_t)gameQ15) >> 15);
+                    r = (int16_t)(((int32_t)r * (int32_t)gameQ15) >> 15);
                 }
                 dstStereo[i * 2u]      = l;
                 dstStereo[i * 2u + 1u] = r;
@@ -688,12 +697,12 @@ static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
                     g_audioUnderruns++;
                 }
                 g_resamplePos += step;
-                if (gainQ15 == 0u) {
+                if (gameQ15 == 0u) {
                     l = 0;
                     r = 0;
-                } else if (gainQ15 < 32768u) {
-                    l = (int16_t)(((int32_t)l * (int32_t)gainQ15) >> 15);
-                    r = (int16_t)(((int32_t)r * (int32_t)gainQ15) >> 15);
+                } else if (gameQ15 < 32768u) {
+                    l = (int16_t)(((int32_t)l * (int32_t)gameQ15) >> 15);
+                    r = (int16_t)(((int32_t)r * (int32_t)gameQ15) >> 15);
                 }
                 dstStereo[i * 2u]      = l;
                 dstStereo[i * 2u + 1u] = r;
@@ -701,6 +710,7 @@ static VOID fill_pcm_frame(int16_t* dstStereo, uint16_t numFrames) {
             g_pcmReadIdx = rIdx;
         }
     }
+    mix_music(dstStereo, numFrames, gainQ15);
     synth_mix(dstStereo, numFrames, gainQ15);
 }
 
@@ -1775,4 +1785,8 @@ VOID BtAudio_GetStatus(BT360_IPC_AUDIO_STATUS* outStatus) {
 
 uint8_t BtAudio_GetState(VOID) {
     return g_audioState;
+}
+
+uint16_t BtAudio_GetSampleRate(VOID) {
+    return g_sampleRate;
 }

@@ -155,6 +155,7 @@ manager\build_manager.bat      :: Compila el Manager -> build\bt360_manager.xex
 - **[Tupapa2712 — BT360](https://github.com/Tupapa2712/bt360)** — proyecto que Blue360 tomó como base.
 - **[BlueKitchen BTstack](https://github.com/bluekitchen/btstack)** — pila Bluetooth (`third_party/btstack/LICENSE`). Gratuita **únicamente para uso personal y no comercial**.
 - **Bluedroid SBC** — códec de audio Bluetooth A2DP.
+- **[lieff — minimp3](https://github.com/lieff/minimp3)** — decodificador MP3 del reproductor de música (dominio público, CC0).
 - **BlueRetro** — referencia de parámetros de enlace CSR8510.
 - **[InvoxiPlayGames — UsbdSecPatch](https://github.com/InvoxiPlayGames/UsbdSecPatch)** — investigación USB en Xbox 360.
 - **[EinTim23 — hiddriver360](https://github.com/EinTim23/hiddriver360)** y **JoaoCarlosPereira/xbox360-bluetooth** — investigación de drivers HID/XInput.

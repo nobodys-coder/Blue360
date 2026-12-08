@@ -45,6 +45,8 @@ typedef BOOL  (*PFN_SET_CAPTURE)(BOOL);
 typedef BOOL  (*PFN_PLAY_TONE)(VOID);
 typedef BOOL  (*PFN_GET_USB_DIAG)(BT360_IPC_USB_DIAG*);
 typedef BOOL  (*PFN_GET_RAW_CAPTURE)(DWORD, BT360_IPC_RAW_CAPTURE*);
+typedef BOOL  (*PFN_MUSIC_CMD)(DWORD);
+typedef BOOL  (*PFN_MUSIC_STATUS)(BT360_IPC_MUSIC_STATUS*);
 
 typedef struct _BT360_IPC_API {
     BOOL                 loaded;
@@ -74,10 +76,13 @@ typedef struct _BT360_IPC_API {
     PFN_PLAY_TONE        PlayTestTone;
     PFN_GET_USB_DIAG     GetUsbDiag;   /* NULL on plugins older than v3.2.5 */
     PFN_GET_RAW_CAPTURE  GetRawCapture; /* NULL on plugins older than v3.3.0 */
+    PFN_MUSIC_CMD        MusicCommand;  /* NULL on plugins without the music prototype */
+    PFN_MUSIC_STATUS     MusicGetStatus;
 } BT360_IPC_API;
 
 static BT360_IPC_API g_ipc;
 static BT360_IPC_USB_DIAG g_usbDiag;
+static BT360_IPC_MUSIC_STATUS g_music;
 
 /*
  * Authentic Xbox 360 System Settings ("Configuración de Bluetooth") palette.
@@ -152,7 +157,8 @@ typedef enum _BT360_SCREEN {
     SCREEN_PADS,
     SCREEN_REMAP,
     SCREEN_TESTER,
-    SCREEN_OPTIONS
+    SCREEN_OPTIONS,
+    SCREEN_MUSIC
 } BT360_SCREEN;
 
 static VOID play_sfx(UI_SFX_ID id) {
@@ -573,6 +579,8 @@ static BOOL resolve_ipc(VOID) {
     XexGetProcedureAddress(hMod, BT360_ORD_PLAY_TEST_TONE,      (PVOID*)&g_ipc.PlayTestTone);
     XexGetProcedureAddress(hMod, BT360_ORD_GET_USB_DIAG,        (PVOID*)&g_ipc.GetUsbDiag);
     XexGetProcedureAddress(hMod, BT360_ORD_GET_RAW_CAPTURE,     (PVOID*)&g_ipc.GetRawCapture);
+    XexGetProcedureAddress(hMod, BT360_ORD_MUSIC_COMMAND,       (PVOID*)&g_ipc.MusicCommand);
+    XexGetProcedureAddress(hMod, BT360_ORD_MUSIC_GET_STATUS,    (PVOID*)&g_ipc.MusicGetStatus);
 
     g_ipc.loaded = (g_ipc.GetStatus != NULL) ? TRUE : FALSE;
     return g_ipc.loaded;
@@ -607,6 +615,7 @@ static VOID poll_ipc_data(VOID) {
     if (g_ipc.GetActivePorts) g_ipc.GetActivePorts(g_ports);
     if (g_ipc.GetAudioStatus) g_ipc.GetAudioStatus(&g_audioStatus);
     if (g_ipc.GetUsbDiag)     g_ipc.GetUsbDiag(&g_usbDiag);
+    if (g_ipc.MusicGetStatus && g_screen == SCREEN_ROOT) g_ipc.MusicGetStatus(&g_music); /* the music screen asks every frame */
 
     g_btListCount = 0;
     if (g_ipc.GetPaired && g_ipc.GetPaired(paired, BT360_IPC_MAX_DEVICES, &pCnt)) {
@@ -871,7 +880,7 @@ static BOOL adapter_stuck(VOID) {
 }
 
 /* --- SCREEN 0: Configuración de Bluetooth (Menú Raíz estilo SystemScene.xur) --- */
-#define ROOT_ROWS 7
+#define ROOT_ROWS 8
 static VOID draw_screen_root(VOID) {
     UINT icons[ROOT_ROWS];
     int i;
@@ -888,11 +897,12 @@ static VOID draw_screen_root(VOID) {
 
     icons[0] = UI_ICON_BLUETOOTH;
     icons[1] = get_audio_icon(g_audioStatus.deviceName);
-    icons[2] = UI_ICON_PAD_XBOX;
-    icons[3] = UI_ICON_SLIDERS;
-    icons[4] = UI_ICON_GAMEPAD;
-    icons[5] = UI_ICON_WARN;
-    icons[6] = UI_ICON_SETTINGS;
+    icons[2] = UI_ICON_SPEAKER; /* shortcut: no note icon in the atlas yet, add one when it is re-baked */
+    icons[3] = UI_ICON_PAD_XBOX;
+    icons[4] = UI_ICON_SLIDERS;
+    icons[5] = UI_ICON_GAMEPAD;
+    icons[6] = UI_ICON_WARN;
+    icons[7] = UI_ICON_SETTINGS;
 
     draw_system_shell(L(S_TITLE_ROOT));
     draw_split_container(ox);
@@ -903,8 +913,10 @@ static VOID draw_screen_root(VOID) {
         val[0] = '\0';
         if (i == 0 && g_btListCount > 0u) _snprintf_s(val, sizeof(val), _TRUNCATE, "%lu", (unsigned long)g_btListCount);
         else if (i == 1 && g_audioStatus.state >= BT360_AUDIO_STATE_CONNECTED) _snprintf_s(val, sizeof(val), _TRUNCATE, "%u%%", (unsigned)g_audioStatus.volume);
-        else if (i == 2 && activePads > 0) _snprintf_s(val, sizeof(val), _TRUNCATE, "%d/4", activePads);
-        else if (i == 5 && (padIssue || adapterIssue)) _snprintf_s(val, sizeof(val), _TRUNCATE, "!");
+        else if (i == 2 && g_music.structSize >= sizeof(g_music) && g_music.state == BT360_MUSIC_STATE_PLAYING)
+            _snprintf_s(val, sizeof(val), _TRUNCATE, "%s", L(S_PLAYING));
+        else if (i == 3 && activePads > 0) _snprintf_s(val, sizeof(val), _TRUNCATE, "%d/4", activePads);
+        else if (i == 6 && (padIssue || adapterIssue)) _snprintf_s(val, sizeof(val), _TRUNCATE, "!");
 
         draw_settings_row(px, PANEL_Y + (float)i * ROW_H, LEFT_W, icons[i], L(S_ROOT_LBL_0 + i), val, (i == g_rootSel));
     }
@@ -1094,6 +1106,80 @@ static VOID draw_screen_devices(VOID) {
 }
 
 /* --- SCREEN 2: Audio inalámbrico --- */
+/* --- Music folder (prototype): bt360.xex reads the folder from Hdd1:\bt360_music.cfg as plain text --- */
+#define MUSIC_CFG_PATH    "Hdd1:\\bt360_music.cfg"
+#define MUSIC_DEFAULT_DIR "Hdd1:\\Music"
+static char        g_musicFolder[MAX_PATH] = MUSIC_DEFAULT_DIR;
+static WCHAR       g_kbText[MAX_PATH];
+static WCHAR       g_kbDefault[MAX_PATH];
+static WCHAR       g_kbTitle[64];
+static WCHAR       g_kbDesc[128];
+static XOVERLAPPED g_kbOv;
+static BOOL        g_kbOpen = FALSE;
+
+static VOID music_folder_load(VOID) {
+    FILE*  fp = fopen(MUSIC_CFG_PATH, "rb");
+    size_t n  = 0;
+    if (fp == NULL) return;
+    n = fread(g_musicFolder, 1, sizeof(g_musicFolder) - 1u, fp);
+    fclose(fp);
+    g_musicFolder[n] = '\0';
+    while (n > 0u && (g_musicFolder[n - 1u] == '\r' || g_musicFolder[n - 1u] == '\n' || g_musicFolder[n - 1u] == ' ')) {
+        g_musicFolder[--n] = '\0';
+    }
+    if (n == 0u) strcpy_s(g_musicFolder, sizeof(g_musicFolder), MUSIC_DEFAULT_DIR);
+}
+
+/* lang.h strings are UTF-8 (2-byte sequences cover es/pt); the keyboard wants UTF-16 */
+static VOID utf8_to_wide(const char* s, WCHAR* out, size_t cap) {
+    size_t n = 0;
+    while (*s != '\0' && n + 1u < cap) {
+        unsigned char c = (unsigned char)*s++;
+        if (c >= 0xC0u && (*s & 0xC0) == 0x80) {
+            out[n++] = (WCHAR)(((c & 0x1Fu) << 6) | ((unsigned char)*s++ & 0x3Fu));
+        } else {
+            out[n++] = (WCHAR)c;
+        }
+    }
+    out[n] = 0;
+}
+
+static VOID music_folder_edit(VOID) {
+    if (g_kbOpen) return;
+    utf8_to_wide(g_musicFolder, g_kbDefault, MAX_PATH);
+    utf8_to_wide(L(S_MUSIC_KB_TITLE), g_kbTitle, 64u);
+    utf8_to_wide(L(S_MUSIC_KB_DESC), g_kbDesc, 128u);
+    memset(&g_kbOv, 0, sizeof(g_kbOv));
+    memset(g_kbText, 0, sizeof(g_kbText));
+    if (XShowKeyboardUI((DWORD)g_inputPort, VKBD_DEFAULT, g_kbDefault, g_kbTitle, g_kbDesc,
+                        g_kbText, MAX_PATH, &g_kbOv) == ERROR_IO_PENDING) {
+        g_kbOpen = TRUE;
+    }
+}
+
+/* Called every frame: saves the folder once the keyboard closes with OK */
+static VOID music_folder_poll(VOID) {
+    char   folder[MAX_PATH];
+    size_t i;
+    FILE*  fp;
+    if (!g_kbOpen || !XHasOverlappedIoCompleted(&g_kbOv)) return;
+    g_kbOpen = FALSE;
+    if (XGetOverlappedResult(&g_kbOv, NULL, FALSE) != ERROR_SUCCESS || g_kbText[0] == 0) return;
+    for (i = 0; g_kbText[i] != 0 && i + 1u < sizeof(folder); i++) {
+        folder[i] = (g_kbText[i] < 0x80u) ? (char)g_kbText[i] : '_'; /* FATX names are ASCII */
+    }
+    folder[i] = '\0';
+    while (i > 0u && (folder[i - 1u] == ' ' || folder[i - 1u] == '\\')) folder[--i] = '\0';
+    if (i == 0u) return;
+    fp = fopen(MUSIC_CFG_PATH, "wb");
+    if (fp == NULL) return;
+    fwrite(folder, 1, i, fp);
+    fclose(fp);
+    strcpy_s(g_musicFolder, sizeof(g_musicFolder), folder);
+    set_toast(L(S_T_MUSIC_SAVED));
+    if (g_ipc.MusicCommand != NULL) g_ipc.MusicCommand(BT360_MUSIC_PLAY); /* play the new folder right away */
+}
+
 static VOID draw_screen_audio(VOID) {
     float ox = g_slideAnim;
     float px = PANEL_X + ox;
@@ -1165,6 +1251,139 @@ static VOID draw_screen_audio(VOID) {
     draw_legend(leg, 3);
 }
 
+/* --- Music screen: design C of the prototypes canvas (dark, full screen) --- */
+#define MUS_BG     0xFF16181Au
+#define MUS_TEXT2  0xFFC8CCD0u
+#define MUS_TEXT3  0xFFA9AEB3u
+#define MUS_OFF    0xFF5E646Au
+#define MUS_BTN    0xFF2A2D31u
+#define MUS_TRACK  0xFF34383Cu
+
+/* Filled triangle made of 1-px rows (the UI has no triangle primitive); right = points right */
+static VOID draw_tri(float x, float y, float h, BOOL right, DWORD col) {
+    float w = h * 0.86f, half = h * 0.5f;
+    int   i;
+    for (i = 0; i < (int)h; i++) {
+        float t   = (float)i + 0.5f;
+        float len = w * (1.0f - ((t > half) ? t - half : half - t) / half);
+        Ui_FillRect(right ? x : x + w - len, y + (float)i, len, 1.0f, col);
+    }
+}
+
+static VOID fmt_time(char* buf, size_t cap, DWORD ms) {
+    DWORD s = ms / 1000u;
+    _snprintf_s(buf, cap, _TRUNCATE, "%lu:%02lu", (unsigned long)(s / 60u), (unsigned long)(s % 60u));
+}
+
+static VOID draw_screen_music(VOID) {
+    float cx = UI_VIRTUAL_W * 0.5f + g_slideAnim;
+    float cy = 526.0f, bx = cx - 450.0f, bw = 900.0f;
+    BOOL  have, playing, idle;
+    char  buf[160], path[96], t1[16], t2[16];
+    int   i;
+    LEGEND_ITEM leg[7];
+
+    if (g_ipc.MusicGetStatus != NULL) g_ipc.MusicGetStatus(&g_music);
+    have    = (g_music.structSize >= sizeof(g_music)) ? TRUE : FALSE;
+    playing = (have && g_music.state == BT360_MUSIC_STATE_PLAYING) ? TRUE : FALSE;
+    idle    = (!have || g_music.state == BT360_MUSIC_STATE_STOPPED) ? TRUE : FALSE;
+
+    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, MUS_BG);
+    Ui_DrawText(UI_FONT_TITLE, HEADER_X + g_slideAnim, 44.0f, MUS_TEXT2, L(S_ROOT_LBL_2));
+
+    /* Top right: folder (and the song's sub-folder) with the song number */
+    if (!idle && g_music.artist[0] != '\0') {
+        _snprintf_s(path, sizeof(path), _TRUNCATE, "%.50s\\%.40s", g_musicFolder, g_music.artist);
+    } else {
+        _snprintf_s(path, sizeof(path), _TRUNCATE, "%.60s", g_musicFolder);
+    }
+    if (!idle && g_music.index > 0u) {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, L(S_MUS_POS_FMT), path,
+                    (unsigned long)g_music.index, (unsigned long)g_music.count);
+    } else {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%s", path);
+    }
+    Ui_DrawTextRight(UI_FONT_CAPTION, UI_VIRTUAL_W - HEADER_X + g_slideAnim, 50.0f, MUS_TEXT3, buf);
+
+    /* Song */
+    if (idle) {
+        Ui_DrawTextCenter(UI_FONT_PIVOT, cx, 134.0f, 0xFFFFFFFFu, L(S_MUS_IDLE));
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, L(S_MUS_IDLE_HINT), g_musicFolder);
+        Ui_DrawTextCenter(UI_FONT_BODY, cx, 194.0f, MUS_TEXT2, buf);
+    } else {
+        Ui_DrawTextCenter(UI_FONT_CAPTION, cx, 112.0f, playing ? XCOL_LIME : XCOL_AMBER, L(playing ? S_MUS_NOW : S_MUS_PAUSED));
+        Ui_DrawTextCenter(Ui_MeasureText(UI_FONT_PIVOT, g_music.title) > bw + 160.0f ? UI_FONT_TITLE : UI_FONT_PIVOT,
+                          cx, 134.0f, 0xFFFFFFFFu, g_music.title);
+        Ui_DrawTextCenter(UI_FONT_TITLE, cx, 192.0f, MUS_TEXT2, g_music.artist);
+    }
+
+    /* Level history of what the headset hears, newest on the right */
+    for (i = 0; i < (int)BT360_MUSIC_LEVELS; i++) {
+        float h = have ? (float)g_music.levels[i] * 1.4f : 0.0f;
+        if (h < 4.0f) h = 4.0f;
+        Ui_FillRect(cx - 348.0f + (float)i * 22.0f, 400.0f - h, 14.0f, h, (h > 119.0f) ? XCOL_LIME : 0xD85DC21Eu);
+    }
+
+    /* Progress (the length is unknown until the plugin reads it: then only the time played shows) */
+    Ui_FillRect(bx, 436.0f, bw, 4.0f, MUS_TRACK);
+    if (have && g_music.durationMs > 0u) {
+        float frac = (float)g_music.elapsedMs / (float)g_music.durationMs;
+        Ui_FillRect(bx, 436.0f, bw * (frac > 1.0f ? 1.0f : frac), 4.0f, 0xFFFFFFFFu);
+        fmt_time(t2, sizeof(t2), g_music.durationMs);
+    } else {
+        strcpy_s(t2, sizeof(t2), "--:--");
+    }
+    fmt_time(t1, sizeof(t1), (have && !idle) ? g_music.elapsedMs : 0u);
+    Ui_DrawText(UI_FONT_CAPTION, bx, 448.0f, MUS_TEXT3, t1);
+    Ui_DrawTextRight(UI_FONT_CAPTION, bx + bw, 448.0f, MUS_TEXT3, t2);
+
+    /* Transport: previous, play/pause, next */
+    Ui_DrawIcon(UI_ICON_BTN_BASE, cx - 112.0f, cy - 26.0f, 52.0f, MUS_BTN);
+    Ui_FillRect(cx - 96.0f, cy - 9.0f, 3.0f, 18.0f, 0xFFFFFFFFu);
+    draw_tri(cx - 92.0f, cy - 9.0f, 18.0f, FALSE, 0xFFFFFFFFu);
+    Ui_DrawIcon(UI_ICON_BTN_BASE, cx - 32.0f, cy - 32.0f, 64.0f, 0xFFFFFFFFu);
+    if (playing) {
+        Ui_FillRect(cx - 9.0f, cy - 11.0f, 6.0f, 22.0f, MUS_BG);
+        Ui_FillRect(cx + 3.0f, cy - 11.0f, 6.0f, 22.0f, MUS_BG);
+    } else {
+        draw_tri(cx - 8.0f, cy - 12.0f, 24.0f, TRUE, MUS_BG);
+    }
+    Ui_DrawIcon(UI_ICON_BTN_BASE, cx + 60.0f, cy - 26.0f, 52.0f, MUS_BTN);
+    draw_tri(cx + 76.5f, cy - 9.0f, 18.0f, TRUE, 0xFFFFFFFFu);
+    Ui_FillRect(cx + 93.0f, cy - 9.0f, 3.0f, 18.0f, 0xFFFFFFFFu);
+
+    Ui_DrawTextRight(UI_FONT_CAPTION, cx - 134.0f, cy - 9.0f,
+                     (have && g_music.shuffle) ? XCOL_LIME : MUS_OFF, L(S_MUS_SHUFFLE_ON));
+
+    /* Volumes: music over game on the left, headset on the right */
+    Ui_DrawIcon(UI_ICON_SPEAKER, bx, cy - 26.0f, 22.0f, MUS_TEXT2);
+    Ui_DrawIcon(UI_ICON_GAMEPAD, bx, cy + 4.0f, 22.0f, MUS_TEXT2);
+    if (have) {
+        Ui_DrawTextF(UI_FONT_BODY, bx + 32.0f, cy - 26.0f, MUS_TEXT2, L(S_MUS_VOL_FMT), (unsigned long)g_music.musicVol);
+        Ui_DrawTextF(UI_FONT_BODY, bx + 32.0f, cy + 4.0f, MUS_TEXT2, L(S_MUS_GAME_FMT), (unsigned long)g_music.gameVol);
+    } else {
+        Ui_DrawText(UI_FONT_BODY, bx + 32.0f, cy - 26.0f, MUS_TEXT2, "--");
+        Ui_DrawText(UI_FONT_BODY, bx + 32.0f, cy + 4.0f, MUS_TEXT2, "--");
+    }
+    Ui_DrawTextCenter(UI_FONT_CAPTION, cx, cy + 56.0f, MUS_TEXT3, L(S_MUS_GUIDE_HINT));
+    if (g_audioStatus.state >= BT360_AUDIO_STATE_CONNECTED) {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, L(S_MUS_HEADSET_FMT), g_audioStatus.muted ? 0u : (unsigned)g_audioStatus.volume);
+    } else {
+        _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%s", L(S_MUS_NO_HEADSET));
+    }
+    Ui_DrawTextRight(UI_FONT_BODY, bx + bw - 32.0f, cy - 12.0f, MUS_TEXT2, buf);
+    Ui_DrawIcon(get_audio_icon(g_audioStatus.deviceName), bx + bw - 24.0f, cy - 12.0f, 24.0f, MUS_TEXT2);
+
+    leg[0].kind = LEG_A;    leg[0].key = "A";             leg[0].label = L(playing ? S_PAUSE : S_PLAY);
+    leg[1].kind = LEG_PILL; leg[1].key = "LB / RB";       leg[1].label = L(S_TRACK);
+    leg[2].kind = LEG_PILL; leg[2].key = L(S_LEFT_RIGHT); leg[2].label = L(S_ROOT_LBL_2);
+    leg[3].kind = LEG_PILL; leg[3].key = L(S_UP_DOWN);    leg[3].label = L(S_GAME);
+    leg[4].kind = LEG_X;    leg[4].key = "X";             leg[4].label = L(S_FOLDER);
+    leg[5].kind = LEG_Y;    leg[5].key = "Y";             leg[5].label = L(S_SHUFFLE);
+    leg[6].kind = LEG_B;    leg[6].key = "B";             leg[6].label = L(S_BACK);
+    draw_legend(leg, 7);
+}
+
 /* --- SCREEN 3: Mandos conectados (P1..P4 — Estilo Storage Devices) --- */
 static VOID draw_screen_pads(VOID) {
     int i;
@@ -1172,7 +1391,7 @@ static VOID draw_screen_pads(VOID) {
     float px = PANEL_X + ox;
     LEGEND_ITEM leg[4];
 
-    draw_system_shell(L(S_ROOT_LBL_2));
+    draw_system_shell(L(S_ROOT_LBL_3));
     draw_full_container(ox);
 
     for (i = 0; i < 4; i++) {
@@ -1228,7 +1447,7 @@ static VOID draw_screen_remap(VOID) {
     const BT360_IPC_PORT_INFO* p = &g_ports[g_remapPort];
     LEGEND_ITEM leg[5];
 
-    draw_system_shell(L(S_ROOT_LBL_3));
+    draw_system_shell(L(S_ROOT_LBL_4));
     draw_split_container(ox);
 
     /* Port strip inside top of left column */
@@ -1439,7 +1658,7 @@ static VOID draw_screen_tester(VOID) {
         exitProg = (el >= 1500u) ? 1.0f : ((float)el / 1500.0f);
     }
 
-    draw_system_shell(L(S_ROOT_LBL_4));
+    draw_system_shell(L(S_ROOT_LBL_5));
 
     /* Full isolated panel */
     Ui_FillGradRect(px, PANEL_Y, PANEL_W, PANEL_H, T->rightTop, T->rightBot);
@@ -2618,7 +2837,7 @@ static VOID draw_screen_options(VOID) {
     char prefName[BT360_IPC_NAME_LEN + 8];
     char prefShort[24];
 
-    draw_system_shell(L(g_optGroup < 0 ? S_ROOT_LBL_6 : S_ROOT_LBL_5));
+    draw_system_shell(L(g_optGroup < 0 ? S_ROOT_LBL_7 : S_ROOT_LBL_6));
     draw_split_container(ox);
 
     _snprintf_s(langBuf, sizeof(langBuf), _TRUNCATE, "< %s >", langVal);
@@ -2913,14 +3132,15 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
         if (pressed & XINPUT_GAMEPAD_A) {
             if (g_rootSel == 0)      go_screen(SCREEN_DEVICES, TRUE);
             else if (g_rootSel == 1) go_screen(SCREEN_AUDIO, TRUE);
-            else if (g_rootSel == 2) go_screen(SCREEN_PADS, TRUE);
-            else if (g_rootSel == 3) go_screen(SCREEN_REMAP, TRUE);
-            else if (g_rootSel == 4) {
+            else if (g_rootSel == 2) go_screen(SCREEN_MUSIC, TRUE);
+            else if (g_rootSel == 3) go_screen(SCREEN_PADS, TRUE);
+            else if (g_rootSel == 4) go_screen(SCREEN_REMAP, TRUE);
+            else if (g_rootSel == 5) {
                 g_testerHoldBStart = 0u;
                 go_screen(SCREEN_TESTER, TRUE);
             } else {
                 /* Help and Options share the Options screen code: a different item list */
-                g_optGroup = (g_rootSel == 5) ? OI_G_HELP : -1;
+                g_optGroup = (g_rootSel == 6) ? OI_G_HELP : -1;
                 g_optSel   = 0;
                 go_screen(SCREEN_OPTIONS, TRUE);
             }
@@ -3089,6 +3309,34 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
             set_toast(L(S_T_AUDIO_OFF));
         }
     }
+    /* --- SCREEN_MUSIC --- */
+    else if (g_screen == SCREEN_MUSIC) {
+        WORD keys = (WORD)((pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_Y |
+                                       XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER)) |
+                           (nav & (XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT |
+                                   XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_DOWN)));
+        if (pressed & XINPUT_GAMEPAD_X) {
+            play_sfx(SFX_CONFIRM);
+            music_folder_edit();
+        } else if (keys != 0u && g_ipc.MusicCommand == NULL) {
+            set_toast(L(S_T_MUSIC_OLD));
+        } else if (keys != 0u) {
+            DWORD cmd;
+            if (keys & XINPUT_GAMEPAD_A) {
+                cmd = (g_music.state == BT360_MUSIC_STATE_STOPPED) ? BT360_MUSIC_PLAY : BT360_MUSIC_PAUSE;
+            } else if (keys & XINPUT_GAMEPAD_Y)              { cmd = BT360_MUSIC_SHUFFLE;
+            } else if (keys & XINPUT_GAMEPAD_LEFT_SHOULDER)  { cmd = BT360_MUSIC_PREV;
+            } else if (keys & XINPUT_GAMEPAD_RIGHT_SHOULDER) { cmd = BT360_MUSIC_NEXT;
+            } else if (keys & XINPUT_GAMEPAD_DPAD_UP)        { cmd = BT360_MUSIC_GAME_VOL_UP;
+            } else if (keys & XINPUT_GAMEPAD_DPAD_DOWN)      { cmd = BT360_MUSIC_GAME_VOL_DOWN;
+            } else {
+                cmd = (keys & XINPUT_GAMEPAD_DPAD_RIGHT) ? BT360_MUSIC_VOL_UP : BT360_MUSIC_VOL_DOWN;
+            }
+            g_ipc.MusicCommand(cmd);
+            play_sfx((cmd >= BT360_MUSIC_VOL_UP) ? SFX_FOCUS : SFX_CONFIRM);
+            if (cmd == BT360_MUSIC_PLAY) set_toast(L(S_T_MUSIC_PLAY));
+        }
+    }
     /* --- SCREEN_PADS --- */
     else if (g_screen == SCREEN_PADS) {
         if (nav & XINPUT_GAMEPAD_DPAD_UP)   { g_padSel = (g_padSel + 3) % 4; play_sfx(SFX_FOCUS); }
@@ -3252,6 +3500,7 @@ void __cdecl main(void) {
     UiSfx_Init();
     mount_hdd1();
     settings_load();
+    music_folder_load();
     lang_apply();
     settings_save(); /* publish the resolved language (byte 2) for bt360.xex */
     resolve_ipc();
@@ -3311,6 +3560,7 @@ void __cdecl main(void) {
             g_liveValid  = anyPad;
         }
 
+        music_folder_poll();
         if (now - lastPollTick >= 150u) {
             lastPollTick = now;
             poll_ipc_data();
@@ -3368,6 +3618,7 @@ void __cdecl main(void) {
         else if (g_screen == SCREEN_PADS)    draw_screen_pads();
         else if (g_screen == SCREEN_REMAP)   draw_screen_remap();
         else if (g_screen == SCREEN_TESTER)  draw_screen_tester();
+        else if (g_screen == SCREEN_MUSIC)   draw_screen_music();
         else                                 draw_screen_options();
         if (g_repUi != 0) draw_report_modal();
         else if (g_pc != PC_NONE) draw_padcap_modal();

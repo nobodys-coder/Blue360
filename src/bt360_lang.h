@@ -23,6 +23,13 @@ typedef enum _BT_LSTR {
     BL_AUDIO_DEFAULT_NAME,
     BL_BLE_LIMIT,              /* "%s": the pad that could not connect */
     BL_USB_BLOCKED,
+    BL_MUSIC_NOW,              /* "%s": song title */
+    BL_MUSIC_EMPTY,            /* "%s": folder */
+    BL_MUSIC_PAUSED,
+    BL_MUSIC_SHUFFLE_ON,
+    BL_MUSIC_SHUFFLE_OFF,
+    BL_MUSIC_FAILED,           /* error code */
+    BL_MUSIC_VOLUMES,          /* music percent, game percent */
     BL_COUNT
 } BT_LSTR;
 

@@ -98,12 +98,19 @@ static BOOL                    g_xinputReady        = FALSE;
 static volatile BOOL           g_uiActive           = FALSE;
 static volatile DWORD          g_guideOwnerCtx      = 0;
 static volatile LONG           g_guideRightY        = 0;
+static volatile LONG           g_guideRightX        = 0;
 static volatile LONG           g_guideButtons       = 0;
+static volatile LONG           g_guideTriggers      = 0; /* bit 0 = LT, bit 1 = RT */
 static volatile DWORD          g_guideInputTick     = 0;
+static DWORD                   g_guideTrigNow       = 0; /* set by poll_guide_inputs, read by the hotkey polls */
+static DWORD                   g_mixVolLastTick     = 0;
 static DWORD                   g_comboStartTick     = 0;
 static BOOL                    g_comboTriggered     = FALSE;
 static DWORD                   g_volHotkeyLastTick  = 0;
-static BOOL                    g_muteBtnHeld        = FALSE;
+static DWORD                   g_rsDownTick         = 0;     /* RS click held since (0 = up) */
+static BOOL                    g_rsLongFired        = FALSE; /* this press already became play/pause */
+static BOOL                    g_musicPauseReq      = FALSE; /* long RS press seen, for BtXInput_PollMusicHotkey */
+static BOOL                    g_musFlickHeld       = FALSE; /* RS left/right already fired, wait for center */
 
 static int find_slot_by_user(DWORD userIndex) {
     int i;
@@ -149,18 +156,23 @@ static FN_XAM_USER_BIND_DEVICE locate_xam_bind_callback(VOID) {
 static __inline VOID capture_and_strip_guide_audio(DWORD ctx, PXINPUT_GAMEPAD pPad) {
     if (g_uiActive && pPad != NULL) {
         SHORT ry   = pPad->sThumbRY;
+        SHORT rx   = pPad->sThumbRX;
         WORD  btns = pPad->wButtons;
-        BOOL  busy = (ry > 16000 || ry < -16000 ||
+        LONG  trig = ((pPad->bLeftTrigger > 100u) ? 1 : 0) | ((pPad->bRightTrigger > 100u) ? 2 : 0);
+        BOOL  busy = (ry > 16000 || ry < -16000 || rx > 16000 || rx < -16000 || trig != 0 ||
                       (btns & (XINPUT_GAMEPAD_RIGHT_THUMB | XINPUT_GAMEPAD_LEFT_SHOULDER |
                                XINPUT_GAMEPAD_RIGHT_SHOULDER | XINPUT_GAMEPAD_BACK)) != 0u) ? TRUE : FALSE;
         if (busy || ctx == g_guideOwnerCtx) {
             g_guideOwnerCtx  = ctx;
             g_guideRightY    = (LONG)ry;
+            g_guideRightX    = (LONG)rx;
             g_guideButtons   = (LONG)btns;
+            g_guideTriggers  = trig;
             g_guideInputTick = GetTickCount();
         }
-        /* Strip Right Stick Y & RS Click while Guide is open -> ZERO conflict with hud.xex or games! */
+        /* Strip the Right Stick & RS Click while Guide is open -> ZERO conflict with hud.xex or games! */
         pPad->sThumbRY = 0;
+        pPad->sThumbRX = 0;
         pPad->wButtons = (WORD)(btns & ~XINPUT_GAMEPAD_RIGHT_THUMB);
     }
 }
@@ -1090,34 +1102,46 @@ VOID BtXInput_NotifyAscii(const char* ascii) {
 }
 
 /* Update g_uiActive via XamIsUIActive (ord 748) and collect pre-mask Guide inputs (virtual + native!) */
-static BOOL poll_guide_inputs(WORD* outButtons, SHORT* outRightY) {
+static BOOL poll_guide_inputs(WORD* outButtons, SHORT* outRightY, SHORT* outRightX) {
     BOOL  uiOpen = (g_fnXamIsUIActive != NULL && g_fnXamIsUIActive()) ? TRUE : FALSE;
     DWORD now    = GetTickCount();
     WORD  btns   = 0;
     SHORT ry     = 0;
+    SHORT rx     = 0;
     KIRQL oldIrql;
     int   i;
 
     g_uiActive = uiOpen;
+    g_guideTrigNow = 0;
     if (!uiOpen) {
-        g_guideRightY  = 0;
-        g_guideButtons = 0;
-        *outButtons    = 0;
-        *outRightY     = 0;
+        g_guideRightY   = 0;
+        g_guideRightX   = 0;
+        g_guideButtons  = 0;
+        g_guideTriggers = 0;
+        *outButtons     = 0;
+        *outRightY      = 0;
+        *outRightX      = 0;
         return FALSE;
     }
 
     if ((now - g_guideInputTick) < 250u) {
         btns = (WORD)g_guideButtons;
         ry   = (SHORT)g_guideRightY;
+        rx   = (SHORT)g_guideRightX;
+        g_guideTrigNow = (DWORD)g_guideTriggers;
     }
 
     oldIrql = KfAcquireSpinLock(&g_padLock);
     for (i = 0; i < (int)BT360_MAX_VIRTUAL_PADS; i++) {
         if (g_pads[i].active) {
             btns |= g_pads[i].state.wButtons;
+            if (g_pads[i].state.bLeftTrigger > 100u)  g_guideTrigNow |= 1u;
+            if (g_pads[i].state.bRightTrigger > 100u) g_guideTrigNow |= 2u;
             if (g_pads[i].state.sThumbRY > 16000 || g_pads[i].state.sThumbRY < -16000) {
                 ry = g_pads[i].state.sThumbRY;
+            }
+            if (g_pads[i].state.sThumbRX > 16000 || g_pads[i].state.sThumbRX < -16000) {
+                rx = g_pads[i].state.sThumbRX;
             }
         }
     }
@@ -1125,17 +1149,19 @@ static BOOL poll_guide_inputs(WORD* outButtons, SHORT* outRightY) {
 
     *outButtons = btns;
     *outRightY  = ry;
+    *outRightX  = rx;
     return TRUE;
 }
 
 BOOL BtXInput_PollQuickScanCombo(VOID) {
     WORD  btns = 0;
     SHORT ry   = 0;
+    SHORT rx   = 0;
     DWORD now;
     const WORD MASK = (WORD)(XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER | XINPUT_GAMEPAD_BACK);
 
     /* Strictly gated on Xbox Guide being open -> ZERO accidental activation in games! */
-    if (!poll_guide_inputs(&btns, &ry) || (btns & MASK) != MASK) {
+    if (!poll_guide_inputs(&btns, &ry, &rx) || (btns & MASK) != MASK) {
         g_comboStartTick = 0;
         g_comboTriggered = FALSE;
         return FALSE;
@@ -1157,25 +1183,40 @@ BOOL BtXInput_PollQuickScanCombo(VOID) {
 int BtXInput_PollAudioHotkey(VOID) {
     WORD  btns = 0;
     SHORT ry   = 0;
+    SHORT rx   = 0;
     DWORD now;
 
-    /* Guide-open-only control: Right Stick Up (+5%), Right Stick Down (-5%), RS Click (Mute) */
-    if (!poll_guide_inputs(&btns, &ry)) {
-        g_muteBtnHeld = FALSE;
+    /* Guide-open-only control: Right Stick Up (+5%), Right Stick Down (-5%), RS Click (Mute),
+     * RS Click held 0.7 s (music play/pause, picked up by BtXInput_PollMusicHotkey) */
+    if (!poll_guide_inputs(&btns, &ry, &rx)) {
+        g_rsDownTick  = 0;
+        g_rsLongFired = FALSE;
         return 0;
     }
 
     now = GetTickCount();
 
     if ((btns & XINPUT_GAMEPAD_RIGHT_THUMB) != 0u) {
-        if (!g_muteBtnHeld) {
-            g_muteBtnHeld = TRUE;
-            return 2; /* Toggle Mute */
+        if (g_rsDownTick == 0u) {
+            g_rsDownTick = now ? now : 1u;
+        } else if (!g_rsLongFired && (now - g_rsDownTick) >= 700u) {
+            g_rsLongFired   = TRUE;
+            g_musicPauseReq = TRUE;
         }
         return 0;
     }
-    g_muteBtnHeld = FALSE;
+    if (g_rsDownTick != 0u) {
+        BOOL shortPress = g_rsLongFired ? FALSE : TRUE;
+        g_rsDownTick  = 0;
+        g_rsLongFired = FALSE;
+        if (shortPress) {
+            return 2; /* Toggle Mute (on release, so a long press can mean play/pause instead) */
+        }
+    }
 
+    if (g_guideTrigNow != 0u) {
+        return 0; /* LT / RT + stick up/down is the game / music volume (BtXInput_PollMusicHotkey) */
+    }
     if (ry > 18000) {
         if ((now - g_volHotkeyLastTick) >= 180u) {
             g_volHotkeyLastTick = now;
@@ -1186,6 +1227,39 @@ int BtXInput_PollAudioHotkey(VOID) {
             g_volHotkeyLastTick = now;
             return -1; /* Volume Down */
         }
+    }
+    return 0;
+}
+
+DWORD BtXInput_PollMusicHotkey(VOID) {
+    WORD  btns = 0;
+    SHORT ry   = 0;
+    SHORT rx   = 0;
+
+    if (g_musicPauseReq) {
+        g_musicPauseReq = FALSE;
+        return BT360_MUSIC_PAUSE;
+    }
+    if (!poll_guide_inputs(&btns, &ry, &rx)) {
+        g_musFlickHeld = FALSE;
+        return 0;
+    }
+    /* LT held: game volume, RT held: music volume (stick up/down, one step every 180 ms) */
+    if (g_guideTrigNow != 0u && (ry > 18000 || ry < -18000)) {
+        DWORD now = GetTickCount();
+        if ((now - g_mixVolLastTick) < 180u) return 0;
+        g_mixVolLastTick = now;
+        if ((g_guideTrigNow & 1u) != 0u) return (ry > 0) ? BT360_MUSIC_GAME_VOL_UP : BT360_MUSIC_GAME_VOL_DOWN;
+        return (ry > 0) ? BT360_MUSIC_VOL_UP : BT360_MUSIC_VOL_DOWN;
+    }
+    /* One command per flick; a mostly vertical push stays a volume step */
+    if ((rx > 24000 || rx < -24000) && ry < 12000 && ry > -12000) {
+        if (g_musFlickHeld) return 0;
+        g_musFlickHeld = TRUE;
+        return (rx > 0) ? BT360_MUSIC_NEXT : BT360_MUSIC_PREV;
+    }
+    if (rx < 8000 && rx > -8000) {
+        g_musFlickHeld = FALSE;
     }
     return 0;
 }

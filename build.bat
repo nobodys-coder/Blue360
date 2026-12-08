@@ -11,7 +11,7 @@ if not exist build\obj\btstack mkdir build\obj\btstack
 set BT_SRC=third_party\btstack\src
 set SBC_SRC=third_party\btstack\3rd-party\bluedroid\encoder\srce
 set SBC_INC=third_party\btstack\3rd-party\bluedroid\encoder\include
-set BT_INC=/Isrc /Isrc\compat /I%BT_SRC% /I%BT_SRC%\classic /I%BT_SRC%\ble /I%BT_SRC%\ble\gatt-service /I%SBC_INC%
+set BT_INC=/Isrc /Isrc\compat /I%BT_SRC% /I%BT_SRC%\classic /I%BT_SRC%\ble /I%BT_SRC%\ble\gatt-service /I%SBC_INC% /Ithird_party\minimp3
 set BT_CFLAGS=/nologo /O2 /MT /W3 /TP /wd4800 /wd4244 /wd4267 /wd4018 /wd4100 /wd4996 /wd4127 /wd4389 /wd4245 /wd4505 /wd4309 /wd4305 /D_XBOX /DNDEBUG %BT_INC%
 set MY_CFLAGS=/nologo /O2 /MT /W4 /WX /Dinline=__inline /D_XBOX /DNDEBUG %BT_INC%
 
@@ -67,6 +67,7 @@ for %%F in (
     %BT_SRC%\ble\sm.c
     %BT_SRC%\ble\gatt-service\hids_host.c
     %BT_SRC%\ble\gatt-service\battery_service_client.c
+    third_party\minimp3\minimp3_impl.c
 ) do (
     set NAME=%%~nF
     cl.exe %BT_CFLAGS% /c /Fobuild\obj\btstack\!NAME!.obj "%%F"
@@ -87,6 +88,7 @@ for %%F in (
     src\hci_transport_xb360.c
     src\btstack_port_xb360.c
     src\bt360_host.c
+    src\bt360_music.c
     src\main.c
 ) do (
     set NAME=%%~nF
@@ -95,7 +97,7 @@ for %%F in (
 )
 
 echo [BT360] Linking bt360.xex (System DLL with exported IPC ordinals @1..@24)...
-link.exe /nologo /DLL /DEF:src\bt360.def /MAP:build\bt360.map /BASE:0x81E60000 /OUT:build\bt360.xex /XEXCONFIG:src\xex.xml /ENTRY:_DllMainCRTStartup /SUBSYSTEM:XBOX /NODEFAULTLIB:xapilibd.lib /NODEFAULTLIB:libcmtd.lib build\obj\bt360_log.obj build\obj\bt360_detour.obj build\obj\bt360_remap.obj build\obj\bt360_xinput.obj build\obj\bt360_hid_parse.obj build\obj\bt360_usb_hid.obj build\obj\bt360_audio.obj build\obj\bt360_lang.obj build\obj\hci_transport_xb360.obj build\obj\btstack_port_xb360.obj build\obj\bt360_host.obj build\obj\main.obj %BT_OBJS% xapilib.lib libcmt.lib xboxkrnl.lib
+link.exe /nologo /DLL /DEF:src\bt360.def /MAP:build\bt360.map /BASE:0x81E60000 /OUT:build\bt360.xex /XEXCONFIG:src\xex.xml /ENTRY:_DllMainCRTStartup /SUBSYSTEM:XBOX /NODEFAULTLIB:xapilibd.lib /NODEFAULTLIB:libcmtd.lib build\obj\bt360_log.obj build\obj\bt360_detour.obj build\obj\bt360_remap.obj build\obj\bt360_xinput.obj build\obj\bt360_hid_parse.obj build\obj\bt360_usb_hid.obj build\obj\bt360_audio.obj build\obj\bt360_lang.obj build\obj\hci_transport_xb360.obj build\obj\btstack_port_xb360.obj build\obj\bt360_host.obj build\obj\bt360_music.obj build\obj\main.obj %BT_OBJS% xapilib.lib libcmt.lib xboxkrnl.lib
 if errorlevel 1 exit /b 1
 
 echo [BT360] Verifying XEX header and exports...
