@@ -271,6 +271,20 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.5);
     }
 
+    .hero-creator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .gamerpic-sm {
+      width: 22px;
+      height: 22px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      display: block;
+    }
+
     /* Right Sub-grid: 2x2 Live Tiles Cluster */
     .start-right {
       display: grid;
@@ -765,12 +779,28 @@
       flex-wrap: wrap;
     }
 
+    .creator-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gamerpic-md {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border: 2px solid var(--metro-green);
+      flex-shrink: 0;
+      display: block;
+    }
+
     .creator-line {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-size: 0.86rem;
       color: #ffffff;
+      flex-wrap: wrap;
     }
 
     .creator-line svg {
@@ -877,7 +907,10 @@
             </div>
             <div class="hero-foot">
               <span>RGH · JTAG · ABadAvatar</span>
-              <span><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></span>
+              <span class="hero-creator">
+                <img class="gamerpic-sm" src="img/creator_gamerpic.png" alt="sebastian09781" />
+                <span><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></span>
+              </span>
             </div>
           </div>
 
@@ -1143,14 +1176,16 @@
   <!-- Metro Footer -->
   <footer>
     <div class="container footer-inner">
-      <div>
-        <div class="creator-line">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span data-i18n="credit_by">Creado y mantenido por</span>
-          <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">Juan Sebastian Rodríguez Casas (@sebastian09781)</a>
-        </div>
-        <div class="footer-sub" data-i18n="footer_sub">
-          Proyecto open-source en fase beta · Licencia MIT (uso no comercial) · No afiliado a Microsoft.
+      <div class="creator-wrap">
+        <img class="gamerpic-md" src="img/creator_gamerpic.png" alt="Juan Sebastian Rodríguez Casas" />
+        <div>
+          <div class="creator-line">
+            <span data-i18n="credit_by">Creado y mantenido por</span>
+            <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">Juan Sebastian Rodríguez Casas (@sebastian09781)</a>
+          </div>
+          <div class="footer-sub" data-i18n="footer_sub">
+            Proyecto open-source en fase beta · Licencia MIT (uso no comercial) · No afiliado a Microsoft.
+          </div>
         </div>
       </div>
 
