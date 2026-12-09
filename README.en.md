@@ -8,15 +8,16 @@
 
 <p align="center">
   <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD_LATEST_RELEASE-CONSOLE--READY_ZIP-107c10?style=for-the-badge&logo=xbox&logoColor=white" alt="Download latest Blue360 release" /></a>
+  &nbsp;
+  <a href="https://sebastian09781.github.io/Blue360/"><img src="https://img.shields.io/badge/OFFICIAL_SITE-GUIDE_%26_GALLERY-24292f?style=for-the-badge" alt="Blue360 Official Site" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Version&style=flat-square&labelColor=30363d&color=4b6a88" alt="Latest release" /></a>
-  <a href="https://github.com/sebastian09781/Blue360/releases"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/total?label=Total%20Downloads&style=flat-square&labelColor=30363d&color=107c10" alt="Total downloads" /></a>
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/latest/total?label=Latest%20Downloads&style=flat-square&labelColor=30363d&color=2b7a78" alt="Latest release downloads" /></a>
-  <a href="https://github.com/sebastian09781/Blue360/stargazers"><img src="https://img.shields.io/github/stars/sebastian09781/Blue360?label=Stars&style=flat-square&labelColor=30363d&color=d99a00" alt="GitHub stars" /></a>
-  <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%C2%B7%20JTAG%20%C2%B7%20ABadAvatar-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG ABadAvatar" />
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT%20%C2%B7%20non--commercial-57606a?style=flat-square&labelColor=30363d" alt="License" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Version&style=flat-square&labelColor=30363d&color=4b6a88" alt="Version" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/total?label=Downloads&style=flat-square&labelColor=30363d&color=107c10" alt="Downloads" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/stargazers"><img src="https://img.shields.io/github/stars/sebastian09781/Blue360?label=Stars&style=flat-square&labelColor=30363d&color=d99a00" alt="Stars" /></a>
+  <img src="https://img.shields.io/badge/Xbox_360-RGH_%C2%B7_JTAG-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG" />
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-57606a?style=flat-square&labelColor=30363d" alt="MIT License" /></a>
 </p>
 
 <p align="center">
