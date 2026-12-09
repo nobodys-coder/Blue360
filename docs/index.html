@@ -62,38 +62,6 @@
       padding: 0 22px;
     }
 
-    /* ── Glossy Xbox 360 Controller Buttons (CSS, zero emojis) ── */
-    .xb-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1;
-      flex-shrink: 0;
-      box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
-    }
-    .xb-a { background: radial-gradient(circle at 35% 28%, #52d952, #0d7a0d); }
-    .xb-b { background: radial-gradient(circle at 35% 28%, #f25555, #a91414); }
-    .xb-x { background: radial-gradient(circle at 35% 28%, #5aa0f8, #1456b0); }
-    .xb-y { background: radial-gradient(circle at 35% 28%, #fde047, #ca8a04); color: #111; }
-    .xb-bumper {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 19px;
-      padding: 0 6px;
-      background: #e2e2e2;
-      border: 1px solid #b8b8b8;
-      font-size: 0.67rem;
-      font-weight: 700;
-      color: #222;
-    }
-
     /* ── Metro Pivot Header (Windows Phone / Xbox 360 style) ── */
     header {
       position: sticky;
@@ -120,11 +88,23 @@
     }
 
     .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
       font-size: 1.75rem;
       font-weight: 300;
       letter-spacing: -0.025em;
       color: var(--text);
       text-transform: lowercase;
+    }
+
+    .brand-glyph {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      background: transparent;
+      border: none;
+      filter: brightness(0) saturate(100%) invert(29%) sepia(83%) saturate(1350%) hue-rotate(96deg) brightness(91%) contrast(94%);
     }
 
     .pivot-links {
@@ -244,14 +224,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-    }
-
-    .hero-glyph {
-      width: 58px;
-      height: 58px;
-      object-fit: contain;
-      background: transparent;
-      border: none;
     }
 
     .hero-badge {
@@ -649,31 +621,6 @@
       background: var(--metro-green-light);
     }
 
-    .prompt-bar {
-      margin-top: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.82rem;
-      color: var(--text-sub);
-    }
-
-    .prompt-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    .prompt-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 500;
-    }
-
     /* ── LAST SECTION: Compact Metro Feature Tiles + System Tiles ── */
     .features-grid {
       display: grid;
@@ -888,7 +835,10 @@
   <header>
     <div class="container nav-inner">
       <div class="pivot-group">
-        <a class="brand" href="#">blue360</a>
+        <a class="brand" href="#">
+          <img class="brand-glyph" src="img/blue360_icon_glyph.png" alt="Blue360" />
+          <span>blue360</span>
+        </a>
         <nav class="pivot-links" aria-label="Navegación principal">
           <a href="#recorrido" data-i18n="nav_story">cómo funciona</a>
           <a href="#funciones" data-i18n="nav_features">funciones</a>
@@ -916,7 +866,6 @@
           <div class="tile tile-hero-main">
             <div>
               <div class="hero-top-row">
-                <img class="hero-glyph" src="img/blue360_icon_glyph.png" alt="Blue360" />
                 <span class="hero-badge" id="heroBadge">v3.4.0 beta · 17559</span>
               </div>
               <h1 data-i18n-html="hero_title">
@@ -938,8 +887,8 @@
             <a id="downloadBtn" class="tile tile-interactive tile-download" href="https://github.com/sebastian09781/Blue360/releases/latest" target="_blank" rel="noopener">
               <div>
                 <div class="dl-top">
-                  <span class="xb-btn xb-a" aria-hidden="true">A</span>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span style="font-size:0.68rem;letter-spacing:0.08em;opacity:0.78;">ZIP</span>
                 </div>
                 <div class="dl-title" data-i18n="btn_download">Descargar última versión</div>
                 <div class="dl-sub" id="dlSub">ZIP listo para consola · auto-instalador incluido</div>
@@ -981,7 +930,7 @@
                 <div class="live-tile-face tile-stat-teal">
                   <div class="stat-top-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    <span class="xb-btn xb-x" aria-hidden="true">X</span>
+                    <span style="font-size:0.68rem;letter-spacing:0.08em;opacity:0.82;">GITHUB</span>
                   </div>
                   <div class="stat-big" id="statStars">—</div>
                   <span class="tile-label" data-i18n="stat_stars">Estrellas en GitHub</span>
@@ -1067,16 +1016,6 @@
               <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="Seleccionar captura"></div>
             </div>
           </div>
-        </div>
-
-        <div class="prompt-bar">
-          <div class="prompt-group">
-            <span class="prompt-item"><span class="xb-btn xb-a">A</span> <span data-i18n="p_select">Seleccionar paso</span></span>
-            <span class="prompt-item"><span class="xb-bumper">LB</span> <span class="xb-bumper">RB</span> <span data-i18n="p_slide">Deslizar capturas</span></span>
-          </div>
-          <a class="prompt-item" id="promptDownload" href="https://github.com/sebastian09781/Blue360/releases/latest" target="_blank" rel="noopener">
-            <span class="xb-btn xb-y">Y</span> <span data-i18n="p_dl">Descargar ZIP</span>
-          </a>
         </div>
       </div>
     </section>
@@ -1519,7 +1458,6 @@
             const zip = (latest.assets || []).find((a) => a.name && a.name.toLowerCase().endsWith('.zip'));
             if (zip && zip.browser_download_url) {
               document.getElementById('downloadBtn').href = zip.browser_download_url;
-              document.getElementById('promptDownload').href = zip.browser_download_url;
             }
             let totalDl = 0;
             releases.forEach((r) => (r.assets || []).forEach((a) => { totalDl += a.download_count || 0; }));
