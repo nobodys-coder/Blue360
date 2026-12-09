@@ -459,12 +459,20 @@ static VOID start_folder(VOID) {
     g_rand ^= GetTickCount();
     make_order(FALSE);
     flush_ring();
-    if (play_from(0)) BtLang_Notify(BL_MUSIC_NOW, g_titleA);
+    play_from(0); /* no toast per song, play or pause: the Guide panel shows the state */
 }
 
 static VOID run_cmd(DWORD cmd) {
     BtLog_Printf("MUSIC: comando %lu (estado %lu)", (unsigned long)cmd, (unsigned long)g_state);
 
+    if (cmd == BT360_MUSIC_STOP) {
+        if (g_state != BT360_MUSIC_STATE_STOPPED) {
+            g_state = BT360_MUSIC_STATE_STOPPED;
+            flush_ring();
+            close_song();
+        }
+        return;
+    }
     if (cmd == BT360_MUSIC_PLAY || (g_state == BT360_MUSIC_STATE_STOPPED && cmd != BT360_MUSIC_SHUFFLE)) {
         start_folder();
     } else if (cmd == BT360_MUSIC_NEXT || cmd == BT360_MUSIC_PREV) {
@@ -475,15 +483,9 @@ static VOID run_cmd(DWORD cmd) {
             pos += g_count - 1u; /* past 3 s, "previous" restarts the song */
         }
         flush_ring();
-        if (play_from(pos)) BtLang_Notify(BL_MUSIC_NOW, g_titleA);
+        play_from(pos);
     } else if (cmd == BT360_MUSIC_PAUSE) {
-        if (g_state == BT360_MUSIC_STATE_PLAYING) {
-            g_state = BT360_MUSIC_STATE_PAUSED;
-            BtLang_Notify(BL_MUSIC_PAUSED);
-        } else {
-            g_state = BT360_MUSIC_STATE_PLAYING;
-            BtLang_Notify(BL_MUSIC_NOW, g_titleA);
-        }
+        g_state = (g_state == BT360_MUSIC_STATE_PLAYING) ? BT360_MUSIC_STATE_PAUSED : BT360_MUSIC_STATE_PLAYING;
     } else if (cmd == BT360_MUSIC_SHUFFLE) {
         g_shuffle ^= 1u;
         g_rand ^= GetTickCount();
@@ -537,7 +539,7 @@ static DWORD step_volume(DWORD v, BOOL up) {
 }
 
 VOID BtMusic_Command(DWORD cmd) {
-    if (!g_musicReady || cmd < BT360_MUSIC_PLAY || cmd > BT360_MUSIC_GAME_VOL_DOWN) return;
+    if (!g_musicReady || cmd < BT360_MUSIC_PLAY || cmd > BT360_MUSIC_STOP) return;
     /* Volumes are plain values the audio code reads: set them here, no need for the music thread */
     if (cmd == BT360_MUSIC_VOL_UP || cmd == BT360_MUSIC_VOL_DOWN) {
         g_musVol = step_volume(g_musVol, cmd == BT360_MUSIC_VOL_UP);

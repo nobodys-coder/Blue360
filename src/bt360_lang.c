@@ -27,7 +27,7 @@ static const char* const g_langStr[BL_COUNT][3] = {
     { "DualShock 3 vinculado. Desconecta el cable y pulsa PS", "DualShock 3 paired. Unplug the cable and press PS", "DualShock 3 pareado. Desconecte o cabo e aperte PS" },
     { "DualShock 4 vinculado. Desconecta el cable y pulsa PS", "DualShock 4 paired. Unplug the cable and press PS", "DualShock 4 pareado. Desconecte o cabo e aperte PS" },
     { "DualShock 3 vinculado. Listo por cable y Bluetooth",   "DualShock 3 paired. Ready wired and wireless",  "DualShock 3 pareado. Pronto com fio e sem fio" },
-    { "Volumen [%s] %lu%%",                              "Volume [%s] %lu%%",                             "Volume [%s] %lu%%" },
+    { "Audio activado",                                 "Audio on",                                      "\xC1" "udio ativado" },
     { "Audio silenciado",                               "Audio muted",                                   "\xC1" "udio mudo" },
     { "Aud\xED" "fonos Bluetooth",                       "Bluetooth headphones",                          "Fones Bluetooth" },
     { "Tu adaptador solo admite 1 control BLE. Desconecta el otro para usar %s",
@@ -36,13 +36,15 @@ static const char* const g_langStr[BL_COUNT][3] = {
     { "Control USB no disponible: con\xE9" "ctalo antes que los Bluetooth (o reinicia la consola)",
       "USB controller unavailable: plug it in before the Bluetooth ones (or restart the console)",
       "Controle USB indispon\xED" "vel: conecte-o antes dos Bluetooth (ou reinicie o console)" },
-    { "Sonando: %s",                                    "Now playing: %s",                               "Tocando: %s" },
     { "No hay canciones MP3 en %s",                     "No MP3 songs in %s",                            "Nenhuma m\xFA" "sica MP3 em %s" },
-    { "M\xFA" "sica en pausa",                          "Music paused",                                  "M\xFA" "sica pausada" },
     { "Orden aleatorio activado",                       "Shuffle on",                                    "Ordem aleat\xF3" "ria ativada" },
     { "Orden aleatorio desactivado",                    "Shuffle off",                                   "Ordem aleat\xF3" "ria desativada" },
     { "No se pudo reproducir la m\xFA" "sica (error %lu)", "Could not play the music (error %lu)",         "N\xE3" "o foi poss\xED" "vel tocar a m\xFA" "sica (erro %lu)" },
-    { "M\xFA" "sica %lu%%  \xB7  Juego %lu%%",          "Music %lu%%  \xB7  Game %lu%%",                 "M\xFA" "sica %lu%%  \xB7  Jogo %lu%%" }
+    { "M\xFA" "sica %lu%%  \xB7  Juego %lu%%",          "Music %lu%%  \xB7  Game %lu%%",                 "M\xFA" "sica %lu%%  \xB7  Jogo %lu%%" },
+    { "Reproductor Blue360",                            "Blue360 Player",                                "Reprodutor Blue360" },
+    { "Volumen de la m\xFA" "sica",                     "Music volume",                                  "Volume da m\xFA" "sica" },
+    { "Volumen del juego",                              "Game volume",                                   "Volume do jogo" },
+    { "Reproducir mi m\xFA" "sica",                     "Play my music",                                 "Tocar minhas m\xFA" "sicas" }
 };
 
 static uint8_t g_langCached  = BT_LANG_ES;

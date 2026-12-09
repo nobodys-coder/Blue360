@@ -56,7 +56,7 @@ BOOL BtXInput_PollQuickScanCombo(VOID);
  * Returns: 0 = none, 1 = Vol Up, -1 = Vol Down, 2 = Toggle Mute */
 int  BtXInput_PollAudioHotkey(VOID);
 
-/* Guide-open-only music control: Right Stick Right / Left (next / previous), RS Click held 0.7 s (play/pause),
+/* Guide-open-only music control: Right Stick Right / Left (next / previous), RS Click tap (play/pause),
  * LT / RT held + Right Stick Up / Down (game / music volume).
  * Call after BtXInput_PollAudioHotkey. Returns 0 or a BT360_MUSIC_* command. */
 DWORD BtXInput_PollMusicHotkey(VOID);

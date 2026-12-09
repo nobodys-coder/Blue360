@@ -1,13 +1,20 @@
 <p align="center">
-  <img src="assets/aurora/background.png" alt="Blue360 — Bluetooth controllers & headphones for Xbox 360" width="840" />
+  <img src="assets/aurora/background.png" alt="Blue360 — Bluetooth controllers, headphones & MP3 music for Xbox 360" width="840" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" /><br /><strong>⬇️ Download the latest version (console-ready ZIP)</strong></a>
+  <img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Download&style=flat-square&labelColor=30363d&color=4b6a88" alt="Download Blue360" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/badge/DOWNLOAD_LATEST_RELEASE-CONSOLE--READY_ZIP-107c10?style=for-the-badge&logo=xbox&logoColor=white" alt="Download latest Blue360 release" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Version&style=flat-square&labelColor=30363d&color=4b6a88" alt="Latest release" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/total?label=Total%20Downloads&style=flat-square&labelColor=30363d&color=107c10" alt="Total downloads" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/latest/total?label=Latest%20Downloads&style=flat-square&labelColor=30363d&color=2b7a78" alt="Latest release downloads" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/stargazers"><img src="https://img.shields.io/github/stars/sebastian09781/Blue360?label=Stars&style=flat-square&labelColor=30363d&color=d99a00" alt="GitHub stars" /></a>
   <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%C2%B7%20JTAG%20%C2%B7%20ABadAvatar-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG ABadAvatar" />
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-MIT%20%C2%B7%20non--commercial-57606a?style=flat-square&labelColor=30363d" alt="License" /></a>
 </p>
@@ -16,35 +23,47 @@
   <a href="README.md">Español</a> · <strong>English</strong>
 </p>
 
-# Blue360
+# Blue360 — Bluetooth Controllers, Headphones & Background Music for Xbox 360
 
-**Blue360** is a free, open-source plugin and companion app for homebrew **Xbox 360** consoles (**RGH**, **JTAG**, and **ABadAvatar**). Plug in a USB Bluetooth adapter to use **Bluetooth controllers** (up to 4 players), **wired USB controllers**, and **Bluetooth headphones or speakers** in any game and dashboard.
+Use **modern wireless controllers** (Xbox One/Series, PS3, PS4, PS5, Switch Pro, or wired USB up to **4 players**), listen to game audio on **Bluetooth headphones or speakers**, and play **your own MP3 music in the background** — all controlled right from the **Xbox Guide**.
 
-> Blue360 was built on **[BT360 by Tupapa2712](https://github.com/Tupapa2712/bt360)** as its base and is now an independent project maintained by **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Filenames (`bt360.xex`, `bt360_theme.cfg`, etc.) keep their original names so existing `launch.ini` configs and pairings continue working.
+Just plug in an affordable USB Bluetooth adapter (like **CSR8510 A10**) and **Blue360 installs the plugin for you automatically**.
 
 > [!WARNING]
-> **Blue360 is in beta.** It may have bugs and, in rare cases, freeze the console. Known case: **unplugging the Bluetooth adapter while a controller is connected freezes the console** (older versions do it too); turn your controllers off before unplugging it.
-> It is provided **"as is", without warranty of any kind** (see [LICENSE](LICENSE.md)): you install and use it **at your own risk**, and the authors are not liable for any damage, data loss, or problems with your console or account. Blue360 is an independent project, **not affiliated with Microsoft** or any controller maker.
+> **Blue360 is in beta.** Known issue: **do not unplug the USB Bluetooth adapter while a controller is connected** (turn off your controller first). Provided *"as is"* without warranty ([LICENSE](LICENSE.md)), not affiliated with Microsoft.
 
-## Quick Install
+## 3-Step Auto-Install (No `launch.ini` Editing Needed)
 
-1. Download the latest `Blue360_vX.Y.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**.
-2. Copy `bt360.xex` to `Hdd1:\bt360.xex` and add it to `Hdd1:\launch.ini`:
-   ```ini
-   [Plugins]
-   plugin1 = Hdd:\bt360.xex
-   ```
-3. Copy `Apps\Blue360\default.xex` to `Hdd1:\Apps\Blue360\default.xex`.
-4. Reboot your console, plug in a USB Bluetooth adapter (e.g. **CSR8510 A10**), and launch **Blue360**.
+1. **Download & copy:** grab `Blue360_vX.Y.zip` from **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)** and copy `Apps\Blue360\` to **`Hdd1:\Apps\Blue360\`** on your console.
+2. **Open Blue360 & press `A — Install`:** the app copies the plugin to `Hdd1:\bt360.xex`, updates `launch.ini` automatically (keeping `launch.ini.bak`), and disables conflicting patches.
+3. **Reboot & follow the Welcome Guide:** the built-in 3-step wizard checks your USB Bluetooth adapter and lets you pick your MP3 folder visually.
+
+## Screenshots
+
+| Xbox Guide · Multimedia Blue360 | MP3 Music Player |
+| :---: | :---: |
+| ![Xbox Guide Multimedia Blue360](docs/screenshots/06_guia_multimedia.png) | ![MP3 Music Player](docs/screenshots/08_musica.png) |
+
+<details>
+<summary><strong>📸 View more screenshots (Guide Volume, Folder Browser, Welcome Guide & Manager)</strong></summary>
+
+| Guide Volume | Folder Browser | Welcome Guide |
+| :---: | :---: | :---: |
+| ![Guide Volume](docs/screenshots/07_guia_volumen.png) | ![Folder Browser](docs/screenshots/09_explorador_carpetas.png) | ![Welcome Guide](docs/screenshots/10_bienvenida.png) |
+
+| Main Menu | Bluetooth Devices | Wireless Audio |
+| :---: | :---: | :---: |
+| ![Main Menu](docs/screenshots/01_menu.png) | ![Devices](docs/screenshots/02_dispositivos.png) | ![Audio](docs/screenshots/03_audio.png) |
+
+</details>
 
 ## Daily Controls
 
-- **Volume in any game:** press the **Xbox Guide** button and move the **right stick up/down**.
-- **Mute / Unmute:** open the **Xbox Guide** and **press the right stick (R3)**.
-- **Power off Bluetooth pad:** hold the **Guide / PS button for 2.5 seconds**.
-- **PS3 DualShock 3 pairing:** plug in via USB cable for 2–3 seconds first, unplug, then press **PS**.
-- **Logs (`Hdd1:\bt360.log`):** turn off Bluetooth headphones before copying the log over FTP.
+- **Xbox Guide → Multimedia Blue360 (dashboard 17559):** 1-click connect/disconnect for your top 2 Bluetooth devices, **Pair device** without leaving your game, **Open Blue360**, and full MP3 bar controls + independent Music / Game volume.
+- **Guide shortcuts:** **Right stick ↑/↓** = headset volume (**LT + stick** = game audio, **RT + stick** = music); short **R3** click = pause/resume music; hold **R3 (0.7 s)** = mute/unmute.
+- **Power off Bluetooth pad:** hold **Guide / PS for 2.5 s**.
+- **PS3 DualShock 3:** connect via USB for 2–3 seconds once, unplug, then press **PS**.
 
 ## Licensing & Credits
 
-See **[LICENSE.md](LICENSE.md)** and **[README.md](README.md#cr%C3%A9ditos-y-licencias)**: Blue360's own code is licensed under **MIT**; **BlueKitchen BTstack** (`third_party/btstack/LICENSE`) is free **for non-commercial use only**; the code taken from `Tupapa2712/bt360` has no license file and stays under its author's terms.
+See **[LICENSE.md](LICENSE.md)** and **[README.md](README.md#cr%C3%A9ditos-y-licencias)**: Blue360's own code is **MIT**; **BlueKitchen BTstack** (`third_party/btstack/LICENSE`) is free **for non-commercial use only**; **minimp3** is **CC0**.

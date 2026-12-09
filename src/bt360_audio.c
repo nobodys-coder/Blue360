@@ -297,25 +297,6 @@ static VOID audio_vol_save(VOID) {
     }
 }
 
-VOID BtAudio_NotifyVolume(DWORD volume0to100, BOOL muted) {
-    char   bar[11];
-    DWORD  filled;
-    size_t k;
-
-    if (volume0to100 > 100u) volume0to100 = 100u;
-    if (muted) {
-        BtLang_Notify(BL_MUTED);
-        return;
-    }
-    filled = (volume0to100 + 5u) / 10u;
-    if (filled > 10u) filled = 10u;
-    for (k = 0; k < 10u; k++) {
-        bar[k] = (k < (size_t)filled) ? '|' : '-';
-    }
-    bar[10] = '\0';
-    BtLang_Notify(BL_VOLUME, bar, (unsigned long)volume0to100);
-}
-
 /* Test jingle request/state (set from any thread, played by the BT worker) */
 static volatile BOOL     g_testToneActive    = FALSE;
 

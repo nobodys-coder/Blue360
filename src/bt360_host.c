@@ -2425,7 +2425,7 @@ VOID BtHost_TickPassive(VOID) {
             } else {
                 BOOL nm = ast.muted ? FALSE : TRUE;
                 BtAudio_SetMute(nm);
-                BtAudio_NotifyVolume(ast.volume, nm);  /* one toast per mute toggle (volume steps stay toast-free) */
+                BtLang_Notify(nm ? BL_MUTED : BL_UNMUTED); /* one short toast per mute toggle, no volume bar */
                 if (!nm) {
                     BtAudio_SetVolume(ast.volume);     /* unmute -> audible tick at the restored level */
                 }

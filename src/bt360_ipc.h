@@ -222,6 +222,7 @@ typedef struct _BT360_IPC_RAW_CAPTURE {
 #define BT360_MUSIC_VOL_DOWN          7u
 #define BT360_MUSIC_GAME_VOL_UP       8u  /* game audio volume +5% (what the console plays, in the headset) */
 #define BT360_MUSIC_GAME_VOL_DOWN     9u
+#define BT360_MUSIC_STOP              10u /* stop and close the song (the Guide panel's stop button) */
 
 #define BT360_MUSIC_LEVELS            32u
 #define BT360_MUSIC_STATE_STOPPED     0u

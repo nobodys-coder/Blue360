@@ -1186,8 +1186,8 @@ int BtXInput_PollAudioHotkey(VOID) {
     SHORT rx   = 0;
     DWORD now;
 
-    /* Guide-open-only control: Right Stick Up (+5%), Right Stick Down (-5%), RS Click (Mute),
-     * RS Click held 0.7 s (music play/pause, picked up by BtXInput_PollMusicHotkey) */
+    /* Guide-open-only control: Right Stick Up (+5%), Right Stick Down (-5%),
+     * RS Click tap (music play/pause, picked up by BtXInput_PollMusicHotkey), RS Click held 0.7 s (Mute) */
     if (!poll_guide_inputs(&btns, &ry, &rx)) {
         g_rsDownTick  = 0;
         g_rsLongFired = FALSE;
@@ -1200,18 +1200,15 @@ int BtXInput_PollAudioHotkey(VOID) {
         if (g_rsDownTick == 0u) {
             g_rsDownTick = now ? now : 1u;
         } else if (!g_rsLongFired && (now - g_rsDownTick) >= 700u) {
-            g_rsLongFired   = TRUE;
-            g_musicPauseReq = TRUE;
+            g_rsLongFired = TRUE;
+            return 2; /* Toggle Mute while still held, so the user knows when to let go */
         }
         return 0;
     }
     if (g_rsDownTick != 0u) {
-        BOOL shortPress = g_rsLongFired ? FALSE : TRUE;
+        if (!g_rsLongFired) g_musicPauseReq = TRUE; /* tap = play/pause, on release so a hold can mean mute */
         g_rsDownTick  = 0;
         g_rsLongFired = FALSE;
-        if (shortPress) {
-            return 2; /* Toggle Mute (on release, so a long press can mean play/pause instead) */
-        }
     }
 
     if (g_guideTrigNow != 0u) {

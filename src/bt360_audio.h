@@ -27,7 +27,6 @@ BOOL  BtAudio_SetVolume(DWORD volume0to100);
 BOOL  BtAudio_SetMute(BOOL mute);
 BOOL  BtAudio_SetCaptureEnabled(BOOL enable);
 BOOL  BtAudio_PlayTestTone(VOID);
-VOID  BtAudio_NotifyVolume(DWORD volume0to100, BOOL muted);
 
 /* Snapshot current A2DP audio status for IPC */
 VOID  BtAudio_GetStatus(BT360_IPC_AUDIO_STATUS* outStatus);

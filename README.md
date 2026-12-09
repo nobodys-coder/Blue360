@@ -1,13 +1,20 @@
 <p align="center">
-  <img src="assets/aurora/background.png" alt="Blue360 — Controles y audífonos Bluetooth para Xbox 360" width="840" />
+  <img src="assets/aurora/background.png" alt="Blue360 — Controles, audífonos Bluetooth y música MP3 para Xbox 360" width="840" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" /><br /><strong>⬇️ Descargar la última versión (ZIP listo para consola)</strong></a>
+  <img src="assets/brand/blue360_lockup_horizontal.png" alt="Blue360" width="320" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Descargar&style=flat-square&labelColor=30363d&color=4b6a88" alt="Descargar Blue360" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/badge/DESCARGAR_%C3%9ALTIMA_VERSI%C3%93N-ZIP_LISTO_PARA_CONSOLA-107c10?style=for-the-badge&logo=xbox&logoColor=white" alt="Descargar última versión de Blue360" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Versión&style=flat-square&labelColor=30363d&color=4b6a88" alt="Última versión" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/total?label=Descargas%20totales&style=flat-square&labelColor=30363d&color=107c10" alt="Descargas totales en vivo" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/latest/total?label=Última%20versión&style=flat-square&labelColor=30363d&color=2b7a78" alt="Descargas de la última versión" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/stargazers"><img src="https://img.shields.io/github/stars/sebastian09781/Blue360?label=Estrellas&style=flat-square&labelColor=30363d&color=d99a00" alt="Estrellas en GitHub" /></a>
   <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%C2%B7%20JTAG%20%C2%B7%20ABadAvatar-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG ABadAvatar" />
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/Licencia-MIT%20%C2%B7%20no%20comercial-57606a?style=flat-square&labelColor=30363d" alt="Licencia" /></a>
 </p>
@@ -16,92 +23,101 @@
   <strong>Español</strong> · <a href="README.en.md">English</a>
 </p>
 
-# Blue360
+# Blue360 — Dale Bluetooth y música en segundo plano a tu Xbox 360
 
-**Blue360** es un plugin y una app para **Xbox 360** con homebrew (**RGH**, **JTAG** o **ABadAvatar**) que te permite usar **controles Bluetooth** (Xbox One/Series, PS3, PS4, PS5, Switch Pro), **controles USB** (hasta **4 jugadores**) y **audífonos o parlantes Bluetooth** directamente en la consola, con un simple adaptador Bluetooth USB.
+Conecta tus **controles modernos** (Xbox One/Series, PS3, PS4, PS5, Switch Pro o USB), escucha el audio de tus juegos en **audífonos o parlantes Bluetooth** y reproduce **tu propia música MP3 mientras juegas**, controlándolo todo directo desde la **Guía Xbox**.
 
-> Blue360 tomó como base **[BT360 de Tupapa2712](https://github.com/Tupapa2712/bt360)** y hoy es un proyecto independiente mantenido por **Juan Sebastian Rodríguez Casas** ([sebastian09781](https://github.com/sebastian09781)). Todos los archivos del plugin conservan internamente el nombre `bt360*` para no romper tu `launch.ini` ni tus dispositivos ya guardados.
+Solo necesitas un adaptador Bluetooth USB económico (como el clásico **CSR8510 A10**) y **Blue360 se encarga de instalarse solo**.
+
+### Qué puedes hacer con Blue360
+
+- 🎮 **Usa tus controles favoritos:** mandos Bluetooth (Xbox One/Series, PS3, PS4, PS5, Switch Pro) y controles USB por cable, hasta **4 jugadores**, con probador visual y remapeo de botones.
+- 🎧 **Audio de tus juegos por Bluetooth:** conecta tus audífonos o parlante Bluetooth y escucha la consola sin cables (con reconexión automática al encender).
+- 🎵 **Música MP3 en segundo plano:** elige una carpeta de MP3 en tu disco duro o USB con el **explorador visual de carpetas** y sigue escuchando tu música en Aurora y dentro de cualquier juego, con volumen independiente para música y juego.
+- ⚡ **Todo en la Guía Xbox (Multimedia Blue360):** conecta o desconecta tus dispositivos en **1 clic**, empareja uno nuevo sin salir del juego y controla tu música y volúmenes desde la propia Guía.
+- 🔄 **Se instala y se actualiza solo:** sin editar archivos a mano y con actualizaciones integradas desde la misma app.
 
 > [!WARNING]
-> **Blue360 está en beta.** Puede tener fallos y, en casos raros, congelar la consola. El caso conocido: **quitar el adaptador Bluetooth con un control conectado congela la consola** (pasa también en versiones anteriores); apaga los controles antes de sacarlo.
-> Se ofrece **"tal cual", sin garantía de ningún tipo** (ver [LICENSE](LICENSE.md)): lo instalas y usas **bajo tu propia responsabilidad**, y los autores no responden por daños, pérdida de datos ni problemas con tu consola o tu cuenta. Blue360 es un proyecto independiente, **sin relación con Microsoft** ni con los fabricantes de los controles.
+> **Blue360 está en beta.** Puede tener fallos y, en casos raros, congelar la consola. Caso conocido: **no desconectes el adaptador Bluetooth USB mientras haya un control conectado** (apaga primero el control). Se ofrece *"tal cual"*, sin garantía ([LICENSE](LICENSE.md)), y no tiene relación con Microsoft.
 
 ---
 
-## Qué necesitas
+## Instalación en 3 pasos (sin tocar `launch.ini`)
 
-- Una consola **Xbox 360** con **RGH / JTAG** o **ABadAvatar**, con **DashLaunch** y **Aurora** (o XeXMenu).
-- Un **adaptador USB Bluetooth** (el más probado es el **CSR8510 A10** Bluetooth 4.0).
-- Un control o unos audífonos/parlantes Bluetooth (o controles USB por cable).
+No necesitas saber configurar DashLaunch ni editar archivos de texto: **la app instala el plugin automáticamente por ti**.
 
----
+1. **Descarga y copia la carpeta:** baja `Blue360_vX.Y.zip` desde **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)**, descomprímelo y copia la carpeta `Apps\Blue360\` a **`Hdd1:\Apps\Blue360\`** en tu Xbox 360 (por USB o FTP).
+2. **Abre Blue360 y pulsa `A — Instalar`:** la app detecta que aún no está instalado, copia el plugin al disco duro, lo añade automáticamente a tu `launch.ini` (guardando una copia de seguridad `launch.ini.bak`) y desactiva parches duplicados que puedan chocar.
+3. **Reinicia y sigue la guía de bienvenida:** al volver a abrir Blue360, un asistente interactivo en 3 pasos comprueba tu adaptador Bluetooth USB y te deja elegir tu carpeta de música al instante.
 
-## Instalación fácil (recomendada)
+<details>
+<summary><strong>¿Prefieres instalarlo a mano? (usuarios avanzados)</strong></summary>
 
-1. **Descarga** el archivo `Blue360_vX.Y.zip` más reciente desde **[Releases](https://github.com/sebastian09781/Blue360/releases/latest)** y descomprímelo en tu PC.
-2. **Copia la carpeta `Apps\Blue360\`** a **`Hdd1:\Apps\Blue360\`** en tu consola (por USB o FTP).
-3. **Abre Blue360** desde **Aurora** o **XeXMenu**. Te dirá *"Blue360 todavía no está instalado"*: pulsa **A — Instalar**.
-   La app copia el plugin al disco duro, lo agrega a `launch.ini` y desactiva UsbdSecPatch / hiddriver360 si los tenías. Tu `launch.ini` anterior queda guardado como `launch.ini.bak`.
-4. **Reinicia la consola**, conecta tu adaptador Bluetooth USB y listo.
-
-## Instalación manual (opcional)
-
-1. **Copia `bt360.xex`** a la raíz del disco duro interno de tu consola: **`Hdd1:\bt360.xex`**.
-2. **Abre `Hdd1:\launch.ini`** (desde Aurora, DashLaunch o FTP) y agrega el plugin en una ranura libre dentro de `[Plugins]`:
+1. Copia `bt360.xex` a la raíz del disco duro interno: **`Hdd1:\bt360.xex`**.
+2. En `Hdd1:\launch.ini`, agrega el plugin en una ranura libre dentro de `[Plugins]`:
    ```ini
    [Plugins]
    plugin1 = Hdd:\bt360.xex
    ```
-   > **Importante:** no cargues **UsbdSecPatch** ni **hiddriver360** junto con Blue360. Ya vienen incluidos dentro del plugin, y tenerlos dos veces puede congelar la consola al conectar controles USB. Quítalos de `launch.ini`.
-3. **Copia la carpeta `Apps\Blue360\`** (que contiene `default.xex`) dentro de **`Hdd1:\Apps\Blue360\`**.
-4. **Reinicia la consola**, conecta tu adaptador Bluetooth USB y abre **Blue360** desde **Aurora** o **XeXMenu**.
+   > **Importante:** quita `UsbdSecPatch` y `hiddriver360` de `launch.ini` si los tenías (ya vienen integrados en Blue360).
+3. Copia `Apps\Blue360\default.xex` a **`Hdd1:\Apps\Blue360\default.xex`** y reinicia la consola.
 
----
-
-## Cómo conectar tus dispositivos
-
-### Controles Bluetooth
-1. En **Blue360**, entra en **Dispositivos Bluetooth** y presiona **`X` (Buscar)**.
-2. Pon tu control en **modo emparejamiento** (el LED parpadea rápido) mientras dura la búsqueda.
-3. Cuando aparezca en la lista, selecciónalo con **`A` (Conectar)**.
-   - **Caso especial — Control original de PS3 (DualShock 3):** conéctalo primero por **cable USB** a la Xbox 360 durante 2 o 3 segundos para vincular su dirección, desconecta el cable y presiona el botón **PS**.
-
-### Audífonos o parlantes Bluetooth
-1. Pon tus audífonos en modo emparejamiento.
-2. En **Blue360 → Dispositivos Bluetooth**, presiona **`X` (Buscar)**, selecciónalos y pulsa **`A` (Conectar)**.
-3. Una vez vinculados, el sonido de tus juegos y menús saldrá directo por Bluetooth (y puedes elegir en **Opciones → Audífonos al encender** cuáles conectar primero al iniciar).
-
----
-
-## Uso diario
-
-- **Subir o bajar el volumen en cualquier juego:** abre la **Guía Xbox** (botón central) y mueve la **palanca derecha arriba o abajo** (oirás un tono corto por cada paso).
-- **Silenciar / quitar silencio (Mute):** abre la **Guía Xbox** y **presiona la palanca derecha (R3)**.
-- **Apagar un control Bluetooth:** mantén presionado el botón **Guía / PS durante 2.5 segundos**.
-- **Probar botones y asignar mapeos:** entra en **Probador de control** (dibujo interactivo en vivo) o **Asignación de botones** para reconfigurar botones paso a paso.
-- **Idioma y sonidos del menú:** en **Opciones → Idioma** puedes cambiar entre **Español**, **English** y **Português** (se guarda en `Hdd1:\bt360_theme.cfg`).
+</details>
 
 ---
 
 ## Capturas de pantalla
 
-| Menú principal | Dispositivos Bluetooth |
+| Guía Xbox · Multimedia Blue360 | Reproductor de música MP3 |
 | :---: | :---: |
-| ![Menú principal](docs/screenshots/01_menu.png) | ![Dispositivos Bluetooth](docs/screenshots/02_dispositivos.png) |
+| ![Guía Xbox Multimedia Blue360](docs/screenshots/06_guia_multimedia.png) | ![Reproductor de música](docs/screenshots/08_musica.png) |
 
-| Audio inalámbrico | Probador de control |
+<details>
+<summary><strong>📸 Ver más capturas (Volumen en la Guía, Explorador de carpetas, Bienvenida y Manager)</strong></summary>
+
+| Volumen en la Guía | Explorador de carpetas | Guía de bienvenida |
+| :---: | :---: | :---: |
+| ![Volumen](docs/screenshots/07_guia_volumen.png) | ![Explorador](docs/screenshots/09_explorador_carpetas.png) | ![Bienvenida](docs/screenshots/10_bienvenida.png) |
+
+| Menú principal | Dispositivos Bluetooth | Audio inalámbrico |
+| :---: | :---: | :---: |
+| ![Menú](docs/screenshots/01_menu.png) | ![Dispositivos](docs/screenshots/02_dispositivos.png) | ![Audio](docs/screenshots/03_audio.png) |
+
+| Probador de control | Opciones y actualizaciones |
 | :---: | :---: |
-| ![Audio inalámbrico](docs/screenshots/03_audio.png) | ![Probador de control](docs/screenshots/04_probador.png) |
+| ![Probador](docs/screenshots/04_probador.png) | ![Opciones](docs/screenshots/05_opciones.png) |
 
-<p align="center">
-  <img src="docs/screenshots/05_opciones.png" alt="Opciones y créditos de Blue360" width="680" />
-</p>
+</details>
+
+---
+
+## Uso rápido en el día a día
+
+- **Desde la Guía Xbox → Multimedia Blue360 (dashboard 17559):**
+  - Pulsa **`A`** sobre tus audífonos o mando para conectar o desconectar en **1 clic** (ícono verde = conectado).
+  - Usa **Emparejar dispositivo** para buscar y conectar un dispositivo nuevo sin salir del juego.
+  - Controla tu música MP3 con la barra nativa (reproducir/pausa, anterior, detener, siguiente, aleatorio y volumen separado de música/juego).
+- **Atajos rápidos con la Guía abierta:**
+  - **Palanca derecha ↑ / ↓:** volumen de audífonos (**LT + palanca** = volumen del juego, **RT + palanca** = volumen de la música).
+  - **Clic corto en R3:** pausar / reanudar música. **Mantener R3 (0,7 s):** silenciar / activar audio.
+- **Apagar un control Bluetooth:** mantén presionado el botón **Guía / PS durante 2.5 s**.
+- **Control original de PS3 (DualShock 3):** conéctalo por cable USB 2–3 segundos la primera vez, desconecta el cable y pulsa **PS**.
+- **Idiomas:** Español, English y Português (en **Opciones → Idioma**).
+
+---
+
+## Qué necesitas y hardware probado
+
+- **Consola:** Xbox 360 con **RGH / JTAG / ABadAvatar**, DashLaunch y Aurora (o XeXMenu). Probado en Xbox 360 Slim RGH (`2.0.17559.0`).
+- **Adaptador Bluetooth USB:** el más probado es **CSR8510 A10 (Bluetooth 4.0)**.
+- **Controles:** Xbox Wireless Controller (BLE), PS3 DualShock 3 (BT/USB), GameSir (USB / 2.4 GHz) y soporte en código para DualShock 4, DualSense y Switch Pro.
+- **Audio:** Samsung Galaxy Buds Live y audífonos/parlantes Bluetooth genéricos.
 
 ---
 
 ## Carátula y arte para Aurora
 
-Incluye arte personalizado estilo Xbox 360 listo para el lanzador **Aurora** en [`assets/aurora/`](assets/aurora/):
+Incluye arte listo para **Aurora** en [`assets/aurora/`](assets/aurora/):
 
 | Carátula completa (`1600×1067`) | Fondo de menú (`1280×720`) |
 | :---: | :---: |
@@ -115,54 +131,36 @@ Incluye arte personalizado estilo Xbox 360 listo para el lanzador **Aurora** en 
 
 ---
 
-## Problemas comunes (FAQ)
+<details>
+<summary><strong>Preguntas frecuentes (FAQ) y envío de logs</strong></summary>
 
-- **El control o los audífonos no aparecen al buscar:**
-  Asegúrate de que no estén ya conectados al teléfono u otro aparato y vuelve a ponerlos en modo emparejamiento justo antes de pulsar **`X` (Buscar)**. Arriba a la derecha debe decir **"Bluetooth listo"**; si dice **"Sin adaptador Bluetooth"**, prueba otro puerto USB.
-- **Los audífonos no se reconectan solos:**
-  Revisa en **Opciones → Reconectar audífonos solos** que esté en **Sí**, y en **Audífonos al encender** elige tus audífonos principales o déjalo en **Automático**.
-- **El adaptador USB se desconecta o falla bajo carga:**
-  Algunos clones económicos del chip **CSR8510 A10** se cuelgan si se satura el bus USB. Apaga los controles, desconecta y reconecta el adaptador, o prueba uno original CSR8510 A10. **No lo saques con un control conectado:** la consola se congela.
-- **¿Cómo enviar el archivo de registro (`log`) para reportar un fallo?**
-  Copia **`Hdd1:\bt360.log`** por FTP y adjúntalo en [Issues](https://github.com/sebastian09781/Blue360/issues).  
-  **Importante:** el log no se escribe en disco mientras está sonando audio Bluetooth; apaga o desconecta primero los audífonos antes de descargarlo.
+- **El control o los audífonos no aparecen al buscar:** asegúrate de que no estén conectados al teléfono y ponlos en modo emparejamiento justo antes de buscar. Arriba a la derecha debe decir *"Bluetooth listo"*.
+- **Los audífonos no se reconectan solos:** revisa en **Opciones → Reconectar audífonos solos** que esté en **Sí**, y elige tus audífonos preferidos en **Audífonos al encender**.
+- **Enviar un reporte:** puedes enviarlo directo desde **Ayuda → Reporte** en la app, o adjuntar `Hdd1:\bt360.log` en [Issues](https://github.com/sebastian09781/Blue360/issues) *(apaga primero los audífonos Bluetooth para que el log se guarde en disco)*.
 
----
+</details>
 
-## Hardware probado
+<details>
+<summary><strong>Compilar desde el código fuente (desarrolladores)</strong></summary>
 
-- **Consola:** Xbox 360 Slim RGH (`2.0.17559.0` con DashLaunch y Aurora).
-- **Adaptador USB Bluetooth:** CSR8510 A10 (Bluetooth 4.0).
-- **Controles:** Xbox Wireless Controller (Bluetooth LE), PS3 DualShock 3 original (Bluetooth y USB), GameSir (USB y dongle 2.4 GHz). *(DualShock 4, DualSense y Switch Pro están soportados en código; tus reportes en Issues son bienvenidos).*
-- **Audio:** Samsung Galaxy Buds Live y audífonos/parlantes Bluetooth genéricos.
-
----
-
-## Compilar desde el código fuente
-
-Requiere **Microsoft Xbox 360 SDK (XEDK)** en Windows (y Python 3 con `pillow`, `numpy`, `segno` y `pymupdf` solo si regeneras assets de interfaz):
+Requiere **Microsoft Xbox 360 SDK (XEDK)** en Windows:
 
 ```bat
 build.bat                      :: Compila el plugin  -> build\bt360.xex
 manager\build_manager.bat      :: Compila el Manager -> build\bt360_manager.xex
 ```
 
+</details>
+
 ---
 
 ## Créditos y licencias
 
 - **Juan Sebastian Rodríguez Casas ([sebastian09781](https://github.com/sebastian09781))** — creador y mantenedor de **Blue360**.
-- **[Tupapa2712 — BT360](https://github.com/Tupapa2712/bt360)** — proyecto que Blue360 tomó como base.
-- **[BlueKitchen BTstack](https://github.com/bluekitchen/btstack)** — pila Bluetooth (`third_party/btstack/LICENSE`). Gratuita **únicamente para uso personal y no comercial**.
+- **[Tupapa2712 — BT360](https://github.com/Tupapa2712/bt360)** — proyecto base original.
+- **[BlueKitchen BTstack](https://github.com/bluekitchen/btstack)** — pila Bluetooth (`third_party/btstack/LICENSE`, gratuita **solo para uso personal y no comercial**).
 - **Bluedroid SBC** — códec de audio Bluetooth A2DP.
-- **[lieff — minimp3](https://github.com/lieff/minimp3)** — decodificador MP3 del reproductor de música (dominio público, CC0).
-- **BlueRetro** — referencia de parámetros de enlace CSR8510.
-- **[InvoxiPlayGames — UsbdSecPatch](https://github.com/InvoxiPlayGames/UsbdSecPatch)** — investigación USB en Xbox 360.
-- **[EinTim23 — hiddriver360](https://github.com/EinTim23/hiddriver360)** y **JoaoCarlosPereira/xbox360-bluetooth** — investigación de drivers HID/XInput.
-- **Trinculo54/XB360_DASH** — referencia de diseño de menú de Configuración.
-- **[Selawik](https://github.com/microsoft/Selawik)** (SIL OFL 1.1), **Material Design Icons** y **Simple Icons** — tipografía e íconos.
-- **Dibujo del control de Xbox 360:** **Grumbel** ([Open Clip Art](https://openclipart.org/), dominio público **CC0**, `tools/icons/xbox360_gamepad_cc0.svg`).
+- **[lieff — minimp3](https://github.com/lieff/minimp3)** — decodificador MP3 (dominio público, CC0).
+- **BlueRetro**, **[InvoxiPlayGames — UsbdSecPatch](https://github.com/InvoxiPlayGames/UsbdSecPatch)**, **[EinTim23 — hiddriver360](https://github.com/EinTim23/hiddriver360)**, **JoaoCarlosPereira/xbox360-bluetooth**, **Trinculo54/XB360_DASH**, **[Selawik](https://github.com/microsoft/Selawik)** (SIL OFL 1.1) y **Grumbel** (CC0).
 
-Consulta **[LICENSE.md](LICENSE.md)** para el detalle completo de licencias (el código propio de Blue360 se publica bajo licencia **MIT**; el código tomado de BT360 de Tupapa2712 conserva sus términos originales y BTstack requiere licencia comercial si se usa con fines comerciales).
-
-*Xbox y Xbox 360 son marcas registradas de Microsoft Corporation. Este proyecto no está afiliado ni respaldado por Microsoft.*
+Consulta **[LICENSE.md](LICENSE.md)** para el detalle completo de licencias. *Xbox y Xbox 360 son marcas registradas de Microsoft Corporation. Este proyecto no está afiliado ni respaldado por Microsoft.*

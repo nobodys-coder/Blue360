@@ -1106,16 +1106,20 @@ static VOID draw_screen_devices(VOID) {
 }
 
 /* --- SCREEN 2: Audio inalámbrico --- */
-/* --- Music folder (prototype): bt360.xex reads the folder from Hdd1:\bt360_music.cfg as plain text --- */
+/* --- Music folder browser: bt360.xex reads the folder from Hdd1:\bt360_music.cfg as plain text --- */
 #define MUSIC_CFG_PATH    "Hdd1:\\bt360_music.cfg"
 #define MUSIC_DEFAULT_DIR "Hdd1:\\Music"
-static char        g_musicFolder[MAX_PATH] = MUSIC_DEFAULT_DIR;
-static WCHAR       g_kbText[MAX_PATH];
-static WCHAR       g_kbDefault[MAX_PATH];
-static WCHAR       g_kbTitle[64];
-static WCHAR       g_kbDesc[128];
-static XOVERLAPPED g_kbOv;
-static BOOL        g_kbOpen = FALSE;
+#define DIR_MAX_ENTRIES   64
+#define DIR_VISIBLE       7
+static char g_musicFolder[MAX_PATH] = MUSIC_DEFAULT_DIR;
+static BOOL g_dirOpen     = FALSE;
+static BOOL g_dirSaved    = FALSE;
+static char g_dirPath[MAX_PATH];
+static char g_dirEntries[DIR_MAX_ENTRIES][80];
+static int  g_dirCount    = 0;
+static int  g_dirSel      = 0;
+static int  g_dirScroll   = 0;
+static int  g_dirMp3Count = 0;
 
 static VOID music_folder_load(VOID) {
     FILE*  fp = fopen(MUSIC_CFG_PATH, "rb");
@@ -1130,54 +1134,211 @@ static VOID music_folder_load(VOID) {
     if (n == 0u) strcpy_s(g_musicFolder, sizeof(g_musicFolder), MUSIC_DEFAULT_DIR);
 }
 
-/* lang.h strings are UTF-8 (2-byte sequences cover es/pt); the keyboard wants UTF-16 */
-static VOID utf8_to_wide(const char* s, WCHAR* out, size_t cap) {
-    size_t n = 0;
-    while (*s != '\0' && n + 1u < cap) {
-        unsigned char c = (unsigned char)*s++;
-        if (c >= 0xC0u && (*s & 0xC0) == 0x80) {
-            out[n++] = (WCHAR)(((c & 0x1Fu) << 6) | ((unsigned char)*s++ & 0x3Fu));
-        } else {
-            out[n++] = (WCHAR)c;
+static BOOL dir_ends_mp3(const char* name) {
+    size_t n = strlen(name);
+    if (n < 4u) return FALSE;
+    return (_stricmp(name + n - 4u, ".mp3") == 0) ? TRUE : FALSE;
+}
+
+static BOOL dir_probe(const char* path) {
+    char             pat[MAX_PATH];
+    WIN32_FIND_DATAA fd;
+    HANDLE           hf;
+    _snprintf_s(pat, sizeof(pat), _TRUNCATE, "%s\\*", path);
+    hf = FindFirstFileA(pat, &fd);
+    if (hf == INVALID_HANDLE_VALUE) return FALSE;
+    FindClose(hf);
+    return TRUE;
+}
+
+static VOID dir_scan(const char* path) {
+    static const char* const drives[4] = { "Hdd1:", "Usb0:", "Usb1:", "Usb2:" };
+    WIN32_FIND_DATAA fd;
+    HANDLE           hf;
+    char             pat[MAX_PATH];
+    int              i, j;
+
+    g_dirCount    = 0;
+    g_dirSel      = 0;
+    g_dirScroll   = 0;
+    g_dirMp3Count = 0;
+    strcpy_s(g_dirPath, sizeof(g_dirPath), path);
+
+    if (g_dirPath[0] == '\0') {
+        for (i = 0; i < 4 && g_dirCount < DIR_MAX_ENTRIES; i++) {
+            if (dir_probe(drives[i])) {
+                strcpy_s(g_dirEntries[g_dirCount++], sizeof(g_dirEntries[0]), drives[i]);
+            }
+        }
+        return;
+    }
+
+    _snprintf_s(pat, sizeof(pat), _TRUNCATE, "%s\\*", g_dirPath);
+    hf = FindFirstFileA(pat, &fd);
+    if (hf == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.cFileName[0] == '.') continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (g_dirCount < DIR_MAX_ENTRIES) {
+                strcpy_s(g_dirEntries[g_dirCount++], sizeof(g_dirEntries[0]), fd.cFileName);
+            }
+        } else if (dir_ends_mp3(fd.cFileName)) {
+            g_dirMp3Count++;
+        }
+    } while (FindNextFileA(hf, &fd));
+    FindClose(hf);
+
+    for (i = 0; i < g_dirCount; i++) {
+        for (j = i + 1; j < g_dirCount; j++) {
+            if (_stricmp(g_dirEntries[i], g_dirEntries[j]) > 0) {
+                char tmp[80];
+                strcpy_s(tmp, sizeof(tmp), g_dirEntries[i]);
+                strcpy_s(g_dirEntries[i], sizeof(g_dirEntries[0]), g_dirEntries[j]);
+                strcpy_s(g_dirEntries[j], sizeof(g_dirEntries[0]), tmp);
+            }
         }
     }
-    out[n] = 0;
+}
+
+static VOID dir_save(const char* folder) {
+    FILE*  fp;
+    size_t n = strlen(folder);
+    if (n == 0u) return;
+    fp = fopen(MUSIC_CFG_PATH, "wb");
+    if (fp == NULL) return;
+    fwrite(folder, 1, n, fp);
+    fclose(fp);
+    strcpy_s(g_musicFolder, sizeof(g_musicFolder), folder);
+    g_dirOpen  = FALSE;
+    g_dirSaved = TRUE;
+    set_toast(L(S_T_MUSIC_SAVED));
+    if (g_ipc.MusicCommand != NULL) g_ipc.MusicCommand(BT360_MUSIC_PLAY);
 }
 
 static VOID music_folder_edit(VOID) {
-    if (g_kbOpen) return;
-    utf8_to_wide(g_musicFolder, g_kbDefault, MAX_PATH);
-    utf8_to_wide(L(S_MUSIC_KB_TITLE), g_kbTitle, 64u);
-    utf8_to_wide(L(S_MUSIC_KB_DESC), g_kbDesc, 128u);
-    memset(&g_kbOv, 0, sizeof(g_kbOv));
-    memset(g_kbText, 0, sizeof(g_kbText));
-    if (XShowKeyboardUI((DWORD)g_inputPort, VKBD_DEFAULT, g_kbDefault, g_kbTitle, g_kbDesc,
-                        g_kbText, MAX_PATH, &g_kbOv) == ERROR_IO_PENDING) {
-        g_kbOpen = TRUE;
+    g_dirOpen  = TRUE;
+    g_dirSaved = FALSE;
+    if (g_musicFolder[0] != '\0' && dir_probe(g_musicFolder)) dir_scan(g_musicFolder);
+    else dir_scan("");
+}
+
+static VOID dir_go_up(VOID) {
+    char* slash;
+    if (g_dirPath[0] == '\0') {
+        g_dirOpen = FALSE;
+        return;
+    }
+    slash = strrchr(g_dirPath, '\\');
+    if (slash == NULL) {
+        dir_scan("");
+    } else {
+        char parent[MAX_PATH];
+        size_t len = (size_t)(slash - g_dirPath);
+        if (len >= sizeof(parent)) len = sizeof(parent) - 1u;
+        memcpy(parent, g_dirPath, len);
+        parent[len] = '\0';
+        dir_scan(parent);
     }
 }
 
-/* Called every frame: saves the folder once the keyboard closes with OK */
-static VOID music_folder_poll(VOID) {
-    char   folder[MAX_PATH];
-    size_t i;
-    FILE*  fp;
-    if (!g_kbOpen || !XHasOverlappedIoCompleted(&g_kbOv)) return;
-    g_kbOpen = FALSE;
-    if (XGetOverlappedResult(&g_kbOv, NULL, FALSE) != ERROR_SUCCESS || g_kbText[0] == 0) return;
-    for (i = 0; g_kbText[i] != 0 && i + 1u < sizeof(folder); i++) {
-        folder[i] = (g_kbText[i] < 0x80u) ? (char)g_kbText[i] : '_'; /* FATX names are ASCII */
+static VOID dir_handle_input(WORD pressed, WORD nav) {
+    BOOL hasSelect = (g_dirPath[0] != '\0') ? TRUE : FALSE;
+    int  total     = g_dirCount + (hasSelect ? 1 : 0);
+
+    if (pressed & XINPUT_GAMEPAD_B) {
+        play_sfx(SFX_BACK);
+        dir_go_up();
+        return;
     }
-    folder[i] = '\0';
-    while (i > 0u && (folder[i - 1u] == ' ' || folder[i - 1u] == '\\')) folder[--i] = '\0';
-    if (i == 0u) return;
-    fp = fopen(MUSIC_CFG_PATH, "wb");
-    if (fp == NULL) return;
-    fwrite(folder, 1, i, fp);
-    fclose(fp);
-    strcpy_s(g_musicFolder, sizeof(g_musicFolder), folder);
-    set_toast(L(S_T_MUSIC_SAVED));
-    if (g_ipc.MusicCommand != NULL) g_ipc.MusicCommand(BT360_MUSIC_PLAY); /* play the new folder right away */
+    if ((pressed & XINPUT_GAMEPAD_X) && hasSelect) {
+        play_sfx(SFX_CONFIRM);
+        dir_save(g_dirPath);
+        return;
+    }
+    if (total > 0) {
+        if (nav & XINPUT_GAMEPAD_DPAD_UP) {
+            g_dirSel = (g_dirSel > 0) ? (g_dirSel - 1) : (total - 1);
+            play_sfx(SFX_FOCUS);
+        } else if (nav & XINPUT_GAMEPAD_DPAD_DOWN) {
+            g_dirSel = (g_dirSel + 1 < total) ? (g_dirSel + 1) : 0;
+            play_sfx(SFX_FOCUS);
+        }
+        if (g_dirSel < g_dirScroll) g_dirScroll = g_dirSel;
+        if (g_dirSel >= g_dirScroll + DIR_VISIBLE) g_dirScroll = g_dirSel - DIR_VISIBLE + 1;
+    }
+    if ((pressed & XINPUT_GAMEPAD_A) && total > 0) {
+        if (hasSelect && g_dirSel == 0) {
+            play_sfx(SFX_CONFIRM);
+            dir_save(g_dirPath);
+        } else {
+            int  idx = g_dirSel - (hasSelect ? 1 : 0);
+            char next[MAX_PATH];
+            if (idx >= 0 && idx < g_dirCount) {
+                play_sfx(SFX_CONFIRM);
+                if (g_dirPath[0] == '\0') strcpy_s(next, sizeof(next), g_dirEntries[idx]);
+                else _snprintf_s(next, sizeof(next), _TRUNCATE, "%s\\%s", g_dirPath, g_dirEntries[idx]);
+                dir_scan(next);
+            }
+        }
+    }
+}
+
+static VOID draw_dir_browser(VOID) {
+    float mx = 220.0f, my = 96.0f, mw = 840.0f, mh = 516.0f;
+    float listY = my + 108.0f, rowH = 52.0f;
+    BOOL  hasSelect = (g_dirPath[0] != '\0') ? TRUE : FALSE;
+    int   total     = g_dirCount + (hasSelect ? 1 : 0);
+    int   i;
+    char  info[64];
+    LEGEND_ITEM leg[3];
+
+    Ui_FillRect(0.0f, 0.0f, UI_VIRTUAL_W, UI_VIRTUAL_H, 0xCC06090Eu);
+    Ui_FillRect(mx, my, mw, mh, 0xFF141922u);
+    Ui_FillRect(mx, my, mw, 3.0f, XCOL_LIME);
+    Ui_DrawText(UI_FONT_TITLE, mx + 28.0f, my + 20.0f, 0xFFFFFFFFu, L(S_MUSIC_KB_TITLE));
+    Ui_DrawText(UI_FONT_CAPTION, mx + 28.0f, my + 64.0f, 0xFFAEB7C4u,
+                hasSelect ? g_dirPath : "Hdd1 / Usb");
+    if (hasSelect) {
+        _snprintf_s(info, sizeof(info), _TRUNCATE, "%d MP3", g_dirMp3Count);
+        Ui_DrawTextRight(UI_FONT_CAPTION, mx + mw - 28.0f, my + 64.0f,
+                         (g_dirMp3Count > 0) ? XCOL_LIME : 0xFF7B8594u, info);
+    }
+    Ui_FillRect(mx + 24.0f, my + 94.0f, mw - 48.0f, 1.0f, 0x33FFFFFFu);
+
+    if (total == 0) {
+        Ui_DrawTextCenter(UI_FONT_BODY, mx + mw * 0.5f, listY + 110.0f, 0xFFAEB7C4u, "--");
+    } else {
+        for (i = 0; i < DIR_VISIBLE && (g_dirScroll + i) < total; i++) {
+            int   item = g_dirScroll + i;
+            float ry   = listY + (float)i * rowH;
+            BOOL  foc  = (item == g_dirSel) ? TRUE : FALSE;
+            if (foc) Ui_FillGradRect(mx + 24.0f, ry, mw - 48.0f, rowH - 4.0f, T->focusTop, T->focusBot);
+            else Ui_FillRect(mx + 24.0f, ry, mw - 48.0f, rowH - 4.0f, 0xFF1C2330u);
+
+            if (hasSelect && item == 0) {
+                _snprintf_s(info, sizeof(info), _TRUNCATE, "[ %s ]", L(S_FOLDER));
+                Ui_DrawText(UI_FONT_BODY, mx + 44.0f, ry + 11.0f, foc ? 0xFFFFFFFFu : XCOL_LIME, info);
+                _snprintf_s(info, sizeof(info), _TRUNCATE, "%d MP3", g_dirMp3Count);
+                Ui_DrawTextRight(UI_FONT_CAPTION, mx + mw - 44.0f, ry + 15.0f,
+                                 foc ? 0xFFFFFFFFu : 0xFFAEB7C4u, info);
+            } else {
+                int idx = item - (hasSelect ? 1 : 0);
+                Ui_DrawText(UI_FONT_BODY, mx + 44.0f, ry + 11.0f, 0xFFFFFFFFu, g_dirEntries[idx]);
+                Ui_DrawTextRight(UI_FONT_CAPTION, mx + mw - 44.0f, ry + 15.0f,
+                                 foc ? 0xFFFFFFFFu : 0xFF7B8594u, ">");
+            }
+        }
+    }
+
+    leg[0].kind = LEG_A; leg[0].key = "A"; leg[0].label = L(S_SELECT);
+    if (hasSelect) {
+        leg[1].kind = LEG_X; leg[1].key = "X"; leg[1].label = L(S_FOLDER);
+        leg[2].kind = LEG_B; leg[2].key = "B"; leg[2].label = L(S_BACK);
+        draw_legend(leg, 3);
+    } else {
+        leg[1].kind = LEG_B; leg[1].key = "B"; leg[1].label = L(S_BACK);
+        draw_legend(leg, 2);
+    }
 }
 
 static VOID draw_screen_audio(VOID) {
@@ -1374,6 +1535,10 @@ static VOID draw_screen_music(VOID) {
     Ui_DrawTextRight(UI_FONT_BODY, bx + bw - 32.0f, cy - 12.0f, MUS_TEXT2, buf);
     Ui_DrawIcon(get_audio_icon(g_audioStatus.deviceName), bx + bw - 24.0f, cy - 12.0f, 24.0f, MUS_TEXT2);
 
+    if (g_dirOpen) {
+        draw_dir_browser();
+        return;
+    }
     leg[0].kind = LEG_A;    leg[0].key = "A";             leg[0].label = L(playing ? S_PAUSE : S_PLAY);
     leg[1].kind = LEG_PILL; leg[1].key = "LB / RB";       leg[1].label = L(S_TRACK);
     leg[2].kind = LEG_PILL; leg[2].key = L(S_LEFT_RIGHT); leg[2].label = L(S_ROOT_LBL_2);
@@ -2581,7 +2746,7 @@ static VOID draw_install_modal(VOID) {
 #define WIZ_START_FAIL_MS   15000u /* adapter accepted but the Bluetooth stack never started */
 #define WIZ_GRACE_MS        3000u  /* let a just-plugged adapter finish matching before judging */
 #define WIZ_NOTHING_HINT_MS 30000u
-typedef enum { WIZ_NONE = 0, WIZ_WELCOME, WIZ_NOPLUGIN, WIZ_DONGLE, WIZ_OK, WIZ_FAIL } WIZ_STEP;
+typedef enum { WIZ_NONE = 0, WIZ_WELCOME, WIZ_NOPLUGIN, WIZ_DONGLE, WIZ_OK, WIZ_MUSIC, WIZ_FAIL } WIZ_STEP;
 static WIZ_STEP g_wiz = WIZ_NONE;
 static DWORD    g_wizStepTick;
 static int      g_wizFailWhy;           /* 1 = model not recognized, 2 = recognized but did not start */
@@ -2637,8 +2802,18 @@ static const char* chip_name(uint16_t id, char* buf, size_t cap) {
     }
 }
 
+static WORD compute_nav_repeat(const XINPUT_GAMEPAD* gp);
+
 static VOID wizard_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) {
     WORD pressed = (WORD)(cur->wButtons & (~prev->wButtons));
+    if (g_dirOpen) {
+        dir_handle_input(pressed, compute_nav_repeat(cur));
+        if (g_dirSaved && g_wiz == WIZ_MUSIC) {
+            g_dirSaved = FALSE;
+            wiz_finish();
+        }
+        return;
+    }
     if (g_wiz == WIZ_DONGLE) wiz_dongle_tick();
     if (g_wiz == WIZ_WELCOME) {
         if (pressed & XINPUT_GAMEPAD_A) {
@@ -2654,7 +2829,11 @@ static VOID wizard_input(const XINPUT_GAMEPAD* cur, const XINPUT_GAMEPAD* prev) 
     } else if (g_wiz == WIZ_DONGLE) {
         if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
     } else if (g_wiz == WIZ_OK) {
-        if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B)) { play_sfx(SFX_CONFIRM); wiz_finish(); }
+        if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); wiz_goto(WIZ_MUSIC); }
+        else if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
+    } else if (g_wiz == WIZ_MUSIC) {
+        if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); music_folder_edit(); }
+        else if (pressed & XINPUT_GAMEPAD_B) { play_sfx(SFX_BACK); wiz_finish(); }
     } else if (g_wiz == WIZ_FAIL) {
         if (pressed & XINPUT_GAMEPAD_A)      { play_sfx(SFX_CONFIRM); wiz_finish(); report_open(); }
         else if (pressed & XINPUT_GAMEPAD_X) { play_sfx(SFX_CONFIRM); wiz_dongle_start(TRUE); }
@@ -2692,7 +2871,8 @@ static VOID draw_wizard(VOID) {
     const char* title;
     LEGEND_ITEM leg[3];
     int   nleg = 0;
-    int   s2 = (g_wiz == WIZ_OK) ? 2 : (g_wiz == WIZ_FAIL) ? 3 : (g_wiz == WIZ_DONGLE) ? 1 : 0;
+    int   s2 = (g_wiz == WIZ_OK || g_wiz == WIZ_MUSIC) ? 2 : (g_wiz == WIZ_FAIL) ? 3 : (g_wiz == WIZ_DONGLE) ? 1 : 0;
+    int   s3 = (g_wiz == WIZ_MUSIC) ? 1 : 0;
 
     draw_system_shell(L(S_WIZ_TITLE));
     /* W1 layout: green Xbox Focus brand blade on the left, clean ivory settings panel on the right */
@@ -2711,17 +2891,18 @@ static VOID draw_wizard(VOID) {
 
     /* Right: the current step (dark ink on ivory panel) */
     title = (g_wiz == WIZ_WELCOME) ? L(S_WIZ_TITLE) : (g_wiz == WIZ_NOPLUGIN) ? L(S_WIZ_STEP1)
-          : (g_wiz == WIZ_DONGLE) ? L(S_WIZ_DONGLE_TITLE) : (g_wiz == WIZ_OK) ? L(S_WIZ_OK_TITLE) : L(S_WIZ_FAIL_TITLE);
+          : (g_wiz == WIZ_DONGLE) ? L(S_WIZ_DONGLE_TITLE) : (g_wiz == WIZ_OK) ? L(S_WIZ_OK_TITLE)
+          : (g_wiz == WIZ_MUSIC) ? L(S_WIZ_MUSIC_TITLE) : L(S_WIZ_FAIL_TITLE);
     draw_wiz_text(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, rw, T->rowText, title);
     Ui_FillRect(rx, PANEL_Y + 110.0f, rw, 1.0f, T->ruleCol);
 
     if (g_wiz == WIZ_WELCOME) {
         draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, L(S_WIZ_WELCOME));
-        Ui_FillRect(rx, PANEL_Y + 300.0f, rw, 1.0f, T->ruleCol);
-        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
-        draw_wiz_step(rx, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1),
-                      g_ipc.loaded ? 2 : 0);
-        draw_wiz_step(rx, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), s2);
+        Ui_FillRect(rx, PANEL_Y + 292.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 306.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 338.0f, 1, L(S_WIZ_STEP1), g_ipc.loaded ? 2 : 0);
+        draw_wiz_step(rx, PANEL_Y + 380.0f, 2, L(S_WIZ_STEP2), s2);
+        draw_wiz_step(rx, PANEL_Y + 422.0f, 3, L(S_WIZ_STEP3), s3);
         leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_START); nleg++;
         leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);  nleg++;
     } else if (g_wiz == WIZ_NOPLUGIN) {
@@ -2745,11 +2926,23 @@ static VOID draw_wizard(VOID) {
         _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_OK_FMT),
                     chip_name(g_ipc.GetUsbDiag ? g_usbDiag.hciManufacturer : 0xFFFFu, chip, sizeof(chip)));
         draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, msg);
-        Ui_FillRect(rx, PANEL_Y + 300.0f, rw, 1.0f, T->ruleCol);
-        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 318.0f, T->rowSub, L(S_WIZ_HELLO));
-        draw_wiz_step(rx, PANEL_Y + 352.0f, 1, L(S_WIZ_STEP1), 2);
-        draw_wiz_step(rx, PANEL_Y + 400.0f, 2, L(S_WIZ_STEP2), 2);
-        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_DONE); nleg++;
+        Ui_FillRect(rx, PANEL_Y + 292.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 306.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 338.0f, 1, L(S_WIZ_STEP1), 2);
+        draw_wiz_step(rx, PANEL_Y + 380.0f, 2, L(S_WIZ_STEP2), 2);
+        draw_wiz_step(rx, PANEL_Y + 422.0f, 3, L(S_WIZ_STEP3), 0);
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_STEP3); nleg++;
+        leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_DONE);  nleg++;
+    } else if (g_wiz == WIZ_MUSIC) {
+        _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_MUSIC_FMT), g_musicFolder);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 128.0f, rw, T->rowSub, msg);
+        Ui_FillRect(rx, PANEL_Y + 292.0f, rw, 1.0f, T->ruleCol);
+        Ui_DrawText(UI_FONT_CAPTION, rx, PANEL_Y + 306.0f, T->rowSub, L(S_WIZ_HELLO));
+        draw_wiz_step(rx, PANEL_Y + 338.0f, 1, L(S_WIZ_STEP1), 2);
+        draw_wiz_step(rx, PANEL_Y + 380.0f, 2, L(S_WIZ_STEP2), 2);
+        draw_wiz_step(rx, PANEL_Y + 422.0f, 3, L(S_WIZ_STEP3), 1);
+        leg[nleg].kind = LEG_A; leg[nleg].key = "A"; leg[nleg].label = L(S_WIZ_CHOOSE); nleg++;
+        leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);   nleg++;
     } else {
         if (g_wizFailWhy == 1) {
             _snprintf_s(msg, sizeof(msg), _TRUNCATE, L(S_WIZ_FAIL_REJECT_FMT),
@@ -2764,15 +2957,36 @@ static VOID draw_wizard(VOID) {
         leg[nleg].kind = LEG_X; leg[nleg].key = "X"; leg[nleg].label = L(S_WIZ_RETRY);        nleg++;
         leg[nleg].kind = LEG_B; leg[nleg].key = "B"; leg[nleg].label = L(S_WIZ_SKIP);         nleg++;
     }
+    if (g_dirOpen) {
+        draw_dir_browser();
+        return;
+    }
     draw_legend(leg, nleg);
 }
 
 /* Options (flat list) and Help and reports (by problem) share this screen: g_optGroup picks the list */
+#define GUIDE_OFF_FLAG_PATH   "Hdd1:\\bt360_singuia.flag"
+#define GUIDE_CRASH_FLAG_PATH "Hdd1:\\bt360_guia.flag"
+
+static BOOL guide_menu_enabled(VOID) {
+    return (GetFileAttributesA(GUIDE_OFF_FLAG_PATH) == (DWORD)-1) ? TRUE : FALSE;
+}
+
+static VOID guide_menu_set(BOOL enable) {
+    if (enable) {
+        DeleteFileA(GUIDE_OFF_FLAG_PATH);
+        DeleteFileA(GUIDE_CRASH_FLAG_PATH);
+    } else {
+        FILE* fp = fopen(GUIDE_OFF_FLAG_PATH, "wb");
+        if (fp != NULL) fclose(fp);
+    }
+}
+
 typedef enum {
-    OI_LANG = 0, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG,
+    OI_LANG = 0, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_GUIDE_MENU, OI_GUIDE, OI_SHORTCUTS, OI_REPORT, OI_LOG,
     OI_UPD, OI_ABOUT, OI_QUIT, OI_PADCAP, OI_G_HELP
 } OPT_ITEM;
-static const BYTE g_optTop[]  = { OI_LANG, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_UPD, OI_ABOUT, OI_QUIT };
+static const BYTE g_optTop[]  = { OI_LANG, OI_SFX, OI_PREF_AUDIO, OI_AUTORC, OI_GUIDE_MENU, OI_UPD, OI_ABOUT, OI_QUIT };
 static const BYTE g_optHelp[] = { OI_PADCAP, OI_REPORT, OI_LOG, OI_GUIDE, OI_SHORTCUTS };
 static int g_optGroup = -1; /* -1 Options, OI_G_HELP Help and reports */
 
@@ -2795,6 +3009,7 @@ static const char* opt_title(int item) {
     case OI_SFX:        return L(S_OPT_SFX);
     case OI_PREF_AUDIO: return L(S_OPT_PREF_AUDIO);
     case OI_AUTORC:     return L(S_OPT_AUTORC);
+    case OI_GUIDE_MENU: return L(S_OPT_GUIDE_MENU);
     case OI_GUIDE:      return L(S_WIZ_GUIDE);
     case OI_SHORTCUTS:  return L(S_OPT_SHORTCUTS);
     case OI_REPORT:     return L(S_OPT_OTHER);
@@ -2811,6 +3026,7 @@ static UINT opt_icon(int item) {
     case OI_SFX:        return g_sfxEnabled ? UI_ICON_SPEAKER : UI_ICON_MUTE;
     case OI_PREF_AUDIO: return UI_ICON_HEADPHONES;
     case OI_AUTORC:     return UI_ICON_BLUETOOTH;
+    case OI_GUIDE_MENU: return UI_ICON_PAD_XBOX;
     case OI_GUIDE:      return UI_ICON_CHECK;
     case OI_SHORTCUTS:  return UI_ICON_PAD_XBOX;
     case OI_PADCAP:     return UI_ICON_GAMEPAD;
@@ -2856,6 +3072,7 @@ static VOID draw_screen_options(VOID) {
                         : (it == OI_SFX) ? (g_sfxEnabled ? L(S_OPT_ON) : L(S_OPT_OFF))
                         : (it == OI_PREF_AUDIO) ? prefShort
                         : (it == OI_AUTORC) ? (g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO))
+                        : (it == OI_GUIDE_MENU) ? (guide_menu_enabled() ? L(S_OPT_YES) : L(S_OPT_NO))
                         : (it == OI_ABOUT) ? "v" BLUE360_VERSION
                         : (it == OI_PADCAP && generic_pad_port() >= 0) ? "!"
                         : (it == OI_REPORT && adapter_stuck()) ? "!" : "";
@@ -2882,6 +3099,12 @@ static VOID draw_screen_options(VOID) {
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
         Ui_DrawText(UI_FONT_BODY, rx, PANEL_Y + 90.0f, T->rightSub, L(S_OPT_AUTORC_DESC));
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 250.0f, XCOL_LIME, g_audioAutoReconnect ? L(S_OPT_YES) : L(S_OPT_NO));
+    } else if (cur == OI_GUIDE_MENU) {
+        BOOL gOn = guide_menu_enabled();
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_GUIDE_MENU));
+        Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
+        draw_wiz_text(UI_FONT_BODY, rx, PANEL_Y + 90.0f, rw, T->rightSub, L(S_OPT_GUIDE_MENU_DESC));
+        Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 250.0f, gOn ? XCOL_LIME : T->rightSub, gOn ? L(S_OPT_YES) : L(S_OPT_NO));
     } else if (cur == OI_SHORTCUTS) {
         Ui_DrawText(UI_FONT_TITLE, rx, PANEL_Y + 34.0f, T->rightText, L(S_OPT_SHORTCUTS));
         Ui_FillRect(rx, PANEL_Y + 72.0f, rw, 1.0f, 0x44FFFFFFu);
@@ -3094,6 +3317,12 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
 
     nav = compute_nav_repeat(gp);
 
+    /* Music folder browser modal */
+    if (g_dirOpen) {
+        dir_handle_input(pressed, nav);
+        return TRUE;
+    }
+
     /* Confirm Exit Modal */
     if (g_confirmExit) {
         if (pressed & XINPUT_GAMEPAD_A) return FALSE;
@@ -3201,6 +3430,9 @@ static BOOL handle_input(const XINPUT_GAMEPAD* gp, const XINPUT_GAMEPAD* prev) {
         } else if (cur == OI_AUTORC && change) {
             g_audioAutoReconnect = g_audioAutoReconnect ? FALSE : TRUE;
             settings_save();
+            play_sfx(SFX_CONFIRM);
+        } else if (cur == OI_GUIDE_MENU && change) {
+            guide_menu_set(guide_menu_enabled() ? FALSE : TRUE);
             play_sfx(SFX_CONFIRM);
         } else if (cur == OI_UPD && (pressed & XINPUT_GAMEPAD_A)) {
             g_updManual    = TRUE;
@@ -3506,6 +3738,11 @@ void __cdecl main(void) {
     resolve_ipc();
     aurora_art_install();
     wiz_start_at_launch();
+    /* "Blue360 Player" in the Guide's Multimedia tab leaves this flag: open on Music */
+    if (DeleteFileA("Hdd1:\\bt360_abrir_musica.flag") && g_wiz == WIZ_NONE) {
+        g_rootSel = 2;
+        g_screen  = SCREEN_MUSIC;
+    }
     poll_ipc_data();
     reload_edit_profile();
     Upd_StartCheck();
@@ -3560,7 +3797,6 @@ void __cdecl main(void) {
             g_liveValid  = anyPad;
         }
 
-        music_folder_poll();
         if (now - lastPollTick >= 150u) {
             lastPollTick = now;
             poll_ipc_data();
