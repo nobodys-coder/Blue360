@@ -37,17 +37,33 @@
 
     html {
       scroll-behavior: smooth;
-      background: var(--bg);
+      background: #4c4d4f;
       color: var(--text);
       font-family: 'Segoe UI', 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      background: var(--bg);
+      /* Exact vertical studio gradient sampled from Xbox 360 Dashboard (192.168.10.15-image26.bmp) */
+      background: linear-gradient(
+        180deg,
+        #4c4d4f 0%,
+        #505052 10%,
+        #5c5c5f 20%,
+        #6a6a6c 30%,
+        #808182 40%,
+        #979799 50%,
+        #adadae 60%,
+        #b5b5b5 72%,
+        #adadae 82%,
+        #969698 95%,
+        #88888a 100%
+      );
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.45;
       overflow-x: hidden;
+      min-height: 100vh;
     }
 
     a {
@@ -67,10 +83,10 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(243, 243, 243, 0.94);
+      background: rgba(76, 77, 79, 0.88);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .nav-inner {
@@ -94,7 +110,7 @@
       font-size: 1.75rem;
       font-weight: 300;
       letter-spacing: -0.025em;
-      color: var(--text);
+      color: #ffffff;
       text-transform: lowercase;
     }
 
@@ -104,7 +120,6 @@
       object-fit: contain;
       background: transparent;
       border: none;
-      filter: brightness(0) saturate(100%) invert(29%) sepia(83%) saturate(1350%) hue-rotate(96deg) brightness(91%) contrast(94%);
     }
 
     .pivot-links {
@@ -116,13 +131,13 @@
     .pivot-links a {
       font-size: 1.15rem;
       font-weight: 300;
-      color: #8c8c8c;
+      color: rgba(255, 255, 255, 0.68);
       text-transform: lowercase;
       transition: color 0.14s ease;
     }
 
     .pivot-links a:hover {
-      color: var(--metro-green);
+      color: #ffffff;
     }
 
     .nav-actions {
@@ -137,9 +152,9 @@
       gap: 6px;
       height: 32px;
       padding: 0 11px;
-      background: #ffffff;
-      border: 2px solid var(--border);
-      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
@@ -166,13 +181,15 @@
       font-size: clamp(1.7rem, 3vw, 2.25rem);
       font-weight: 300;
       letter-spacing: -0.02em;
-      color: var(--text);
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
       line-height: 1.1;
     }
 
     .metro-heading p {
       font-size: 0.88rem;
-      color: var(--text-sub);
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
       margin-top: 3px;
     }
 
