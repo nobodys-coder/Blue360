@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Versión&style=flat-square&labelColor=30363d&color=4b6a88" alt="Última versión" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/v/release/sebastian09781/Blue360?label=Versi%C3%B3n&style=flat-square&labelColor=30363d&color=4b6a88" alt="Última versión" /></a>
   <a href="https://github.com/sebastian09781/Blue360/releases"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/total?label=Descargas%20totales&style=flat-square&labelColor=30363d&color=107c10" alt="Descargas totales en vivo" /></a>
-  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/latest/total?label=Última%20versión&style=flat-square&labelColor=30363d&color=2b7a78" alt="Descargas de la última versión" /></a>
+  <a href="https://github.com/sebastian09781/Blue360/releases/latest"><img src="https://img.shields.io/github/downloads/sebastian09781/Blue360/latest/total?label=%C3%9Altima%20versi%C3%B3n&style=flat-square&labelColor=30363d&color=2b7a78" alt="Descargas de la última versión" /></a>
   <a href="https://github.com/sebastian09781/Blue360/stargazers"><img src="https://img.shields.io/github/stars/sebastian09781/Blue360?label=Estrellas&style=flat-square&labelColor=30363d&color=d99a00" alt="Estrellas en GitHub" /></a>
   <img src="https://img.shields.io/badge/Xbox%20360-RGH%20%C2%B7%20JTAG%20%C2%B7%20ABadAvatar-5d7a45?style=flat-square&labelColor=30363d" alt="Xbox 360 RGH JTAG ABadAvatar" />
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/Licencia-MIT%20%C2%B7%20no%20comercial-57606a?style=flat-square&labelColor=30363d" alt="Licencia" /></a>
