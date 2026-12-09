@@ -11,19 +11,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #eef2f0;
-      --bg-top: #ffffff;
+      --bg: #cfd4d8;
+      --bg-top: #e4e7ea;
       --surface: #ffffff;
-      --surface-alt: #f6f8f7;
+      --surface-alt: #f4f6f7;
       --xbox: #107c10;
       --xbox-bright: #169c16;
       --xbox-dark: #0b5a0b;
-      --xbox-soft: rgba(16, 124, 16, 0.08);
-      --border: #d5dcd8;
+      --xbox-soft: rgba(16, 124, 16, 0.09);
+      --border: #b8c0c6;
       --border-strong: #107c10;
-      --text: #1c2420;
-      --text-secondary: #4e5d55;
-      --text-muted: #6e7d75;
+      --text: #1a2024;
+      --text-secondary: #424d54;
+      --text-muted: #5d6a72;
       --btn-a: #107c10;
       --btn-b: #c82333;
       --btn-x: #1b6ec2;
@@ -46,7 +46,7 @@
     }
 
     body {
-      background: linear-gradient(180deg, #ffffff 0%, #eef2f0 360px, #e7ece9 100%);
+      background: linear-gradient(180deg, #e4e7ea 0%, #d1d6da 360px, #c4cacf 100%);
       color: var(--text);
       line-height: 1.5;
       overflow-x: hidden;
@@ -103,7 +103,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(232, 235, 238, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
@@ -200,7 +200,7 @@
       padding: 52px 0 42px;
       overflow: hidden;
       text-align: center;
-      background: linear-gradient(180deg, #ffffff 0%, #f1f6f2 100%);
+      background: radial-gradient(ellipse at 50% 0%, #eef1f3 0%, #d6dbe0 65%, #c7cdd2 100%);
       border-bottom: 1px solid var(--border);
     }
 
@@ -213,8 +213,8 @@
       width: 150%;
       height: 220px;
       border-radius: 50% 50% 0 0;
-      background: radial-gradient(ellipse at top, rgba(16, 124, 16, 0.11) 0%, rgba(16, 124, 16, 0.02) 65%, transparent 100%);
-      border-top: 2px solid rgba(16, 124, 16, 0.18);
+      background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.45) 0%, rgba(16, 124, 16, 0.06) 55%, transparent 100%);
+      border-top: 2px solid rgba(255, 255, 255, 0.7);
       pointer-events: none;
     }
 
@@ -798,7 +798,7 @@
     footer {
       border-top: 2px solid var(--xbox);
       padding: 28px 0 34px;
-      background: #ffffff;
+      background: #e2e6e9;
       margin-top: 10px;
     }
 
