@@ -748,12 +748,110 @@
       line-height: 1.35;
     }
 
+    /* ── Creator 360sona 3D Showcase Block ── */
+    .creator-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: var(--tile-gap);
+      align-items: stretch;
+    }
+
+    .sona-tile {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      border-top: 4px solid var(--metro-green);
+    }
+
+    .sona-tile iframe {
+      display: block;
+      width: 100%;
+      height: 500px;
+      border: 0;
+      background: #e9eef1;
+    }
+
+    .creator-info-tile {
+      background: #ffffff;
+      border-top: 4px solid var(--metro-dark);
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .creator-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--metro-green);
+      margin-bottom: 6px;
+    }
+
+    .creator-info-tile h3 {
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .creator-info-tile h3 strong {
+      font-weight: 600;
+    }
+
+    .creator-info-tile p {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      line-height: 1.55;
+      max-width: 560px;
+    }
+
+    .creator-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .creator-action-tile {
+      padding: 14px 14px 12px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 92px;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .creator-action-tile:hover {
+      filter: brightness(1.08);
+      transform: scale(0.985);
+    }
+
+    .creator-action-tile.ca-green { background: var(--metro-green); }
+    .creator-action-tile.ca-blue  { background: var(--metro-blue); }
+    .creator-action-tile.ca-dark  { background: var(--metro-dark); }
+
+    .creator-action-tile span {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .creator-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding-top: 12px;
+      border-top: 1px solid #e6e6e6;
+    }
+
     /* ── Metro Footer ── */
     footer {
       background: var(--metro-dark);
       color: #ffffff;
-      padding: 20px 0 24px;
-      margin-top: 46px;
+      padding: 18px 0 22px;
+      margin-top: 12px;
       border-top: 4px solid var(--metro-green);
     }
 
@@ -765,32 +863,11 @@
       flex-wrap: wrap;
     }
 
-    .creator-wrap {
-      display: flex;
-      align-items: flex-end;
-      gap: 14px;
-    }
-
-    .creator-avatar {
-      height: 122px;
-      width: auto;
-      margin-top: -58px;
-      object-fit: contain;
-      flex-shrink: 0;
-      display: block;
-      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
-      transition: transform 0.25s ease;
-    }
-
-    .creator-wrap:hover .creator-avatar {
-      transform: translateY(-4px) scale(1.03);
-    }
-
     .creator-line {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: #ffffff;
       flex-wrap: wrap;
     }
@@ -836,7 +913,18 @@
       .start-mosaic,
       .story-grid,
       .features-grid,
-      .specs-grid {
+      .specs-grid,
+      .creator-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sona-tile {
+        max-width: 340px;
+        margin: 0 auto;
+        width: 100%;
+      }
+
+      .creator-actions {
         grid-template-columns: 1fr;
       }
 
@@ -1160,22 +1248,61 @@
         </div>
       </div>
     </section>
+
+    <!-- Creator Section with Live 360sona 3D Avatar -->
+    <section id="creador">
+      <div class="container">
+        <div class="creator-grid">
+          <div class="sona-tile">
+            <iframe
+              src="https://360sona.com/w/k_q7u2iXIDZ9W0kKyfrME"
+              width="320"
+              height="500"
+              style="border:0"
+              title="Avatar 3D de Juan Sebastian Rodríguez Casas"
+              loading="lazy"></iframe>
+          </div>
+
+          <div class="creator-info-tile">
+            <div>
+              <div class="creator-eyebrow" data-i18n="cr_eyebrow">Creador del proyecto</div>
+              <h3><strong>Juan Sebastian Rodríguez Casas</strong><br />@sebastian09781</h3>
+              <p data-i18n="cr_desc">
+                Blue360 es un proyecto homebrew independiente y open-source creado para mantener viva la experiencia de Xbox 360 con controles actuales, audio Bluetooth y música en segundo plano integrada en la Guía original.
+              </p>
+            </div>
+
+            <div>
+              <div class="creator-actions">
+                <a class="creator-action-tile ca-green" href="https://github.com/sebastian09781/Blue360/releases" target="_blank" rel="noopener">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                  <span data-i18n="link_rel">Versiones y ZIP</span>
+                </a>
+                <a class="creator-action-tile ca-blue" href="https://github.com/sebastian09781/Blue360" target="_blank" rel="noopener">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+                  <span data-i18n="link_src">Código fuente</span>
+                </a>
+                <a class="creator-action-tile ca-dark" href="https://github.com/sebastian09781/Blue360/issues" target="_blank" rel="noopener">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <span data-i18n="link_issues">Reportar fallo</span>
+                </a>
+              </div>
+              <div class="creator-note" data-i18n="footer_sub">
+                Proyecto open-source en fase beta · Licencia MIT (uso no comercial) · No afiliado a Microsoft.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Metro Footer -->
   <footer>
     <div class="container footer-inner">
-      <div class="creator-wrap">
-        <img class="creator-avatar" src="img/creator_avatar.png" alt="Avatar Xbox 360 de Sebas09781" />
-        <div>
-          <div class="creator-line">
-            <span data-i18n="credit_by">Creado y mantenido por</span>
-            <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">Juan Sebastian Rodríguez Casas (@sebastian09781)</a>
-          </div>
-          <div class="footer-sub" data-i18n="footer_sub">
-            Proyecto open-source en fase beta · Licencia MIT (uso no comercial) · No afiliado a Microsoft.
-          </div>
-        </div>
+      <div class="creator-line">
+        <span data-i18n="credit_by">Creado y mantenido por</span>
+        <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">Juan Sebastian Rodríguez Casas (@sebastian09781)</a>
       </div>
 
       <div class="footer-links">
@@ -1300,6 +1427,8 @@
         sp3_t: 'Atajos rápidos en juego',
         sp3_d: 'Botón Guía → Multimedia · R3 toque: pausa · R3 mantener: silencio.',
         credit_by: 'Creado y mantenido por',
+        cr_eyebrow: 'Creador del proyecto',
+        cr_desc: 'Blue360 es un proyecto homebrew independiente y open-source creado para mantener viva la experiencia de Xbox 360 con controles actuales, audio Bluetooth y música en segundo plano integrada en la Guía original.',
         footer_sub: 'Proyecto open-source en fase beta · Licencia MIT (uso no comercial) · No afiliado a Microsoft.',
         link_rel: 'Versiones',
         link_src: 'Código fuente',
@@ -1355,6 +1484,8 @@
         sp3_t: 'In-game shortcuts',
         sp3_d: 'Guide button → Media · R3 tap: play/pause · R3 hold: mute.',
         credit_by: 'Created and maintained by',
+        cr_eyebrow: 'Project creator',
+        cr_desc: 'Blue360 is an independent open-source homebrew project built to keep the Xbox 360 experience alive with modern controllers, Bluetooth audio, and background music integrated into the native Guide.',
         footer_sub: 'Open-source beta project · MIT License (non-commercial) · Not affiliated with Microsoft.',
         link_rel: 'Releases',
         link_src: 'Source code',
