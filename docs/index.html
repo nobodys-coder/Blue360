@@ -345,21 +345,62 @@
       margin-top: 14px;
     }
 
-    /* 1x1 Live Counter Tiles */
-    .tile-stat {
+    /* ── Authentic Windows Phone 3D Flip Live Tiles ── */
+    .live-tile-3d {
+      perspective: 900px;
+      min-height: 156px;
+      position: relative;
+      display: block;
+    }
+
+    .live-tile-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 156px;
+      transform-style: preserve-3d;
+      transition: transform 0.78s cubic-bezier(0.42, 0, 0.2, 1);
+    }
+
+    .live-tile-3d.flip-x.is-flipped .live-tile-inner {
+      transform: rotateX(180deg);
+    }
+
+    .live-tile-3d.flip-y.is-flipped .live-tile-inner {
+      transform: rotateY(180deg);
+    }
+
+    .live-tile-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       padding: 16px 18px;
       color: #ffffff;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      min-height: 150px;
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+      transition: outline-color 0.14s ease;
     }
 
-    .tile-stat-blue {
-      background: var(--metro-blue);
+    .live-tile-3d:hover .live-tile-face {
+      outline-color: rgba(255, 255, 255, 0.75);
     }
 
-    .tile-stat-teal {
-      background: var(--metro-teal);
+    .live-tile-3d.flip-x .live-tile-back {
+      transform: rotateX(180deg);
     }
+
+    .live-tile-3d.flip-y .live-tile-back {
+      transform: rotateY(180deg);
+    }
+
+    .tile-stat-blue { background: var(--metro-blue); }
+    .tile-stat-blue-alt { background: #005a9e; }
+    .tile-stat-teal { background: var(--metro-teal); }
+    .tile-stat-teal-alt { background: #005b50; }
 
     .stat-big {
       font-size: 2.35rem;
@@ -372,38 +413,21 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      opacity: 0.9;
+      opacity: 0.92;
     }
 
-    /* Live Tile Vertical Peek Animation (Windows Phone Live Tile) */
-    .live-flip {
-      position: relative;
-      height: 54px;
-      overflow: hidden;
+    .back-copy {
+      font-size: 0.95rem;
+      font-weight: 300;
+      line-height: 1.32;
+      color: rgba(255, 255, 255, 0.96);
     }
 
-    .live-flip-track {
-      display: flex;
-      flex-direction: column;
-      animation: metroPeek 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-    }
-
-    .live-face {
-      height: 54px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .live-face small {
-      font-size: 0.74rem;
-      opacity: 0.85;
-    }
-
-    @keyframes metroPeek {
-      0%, 42% { transform: translateY(0); }
-      50%, 92% { transform: translateY(-54px); }
-      100% { transform: translateY(0); }
+    .back-copy strong {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 3px;
     }
 
     /* ── STEP-BY-STEP: Metro Tile List + Synced Real Console Slider ── */
@@ -926,33 +950,51 @@
               </div>
             </a>
 
-            <!-- 1x1 Live Tile: Downloads -->
-            <div class="tile tile-interactive tile-stat tile-stat-blue">
-              <div class="stat-top-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
-                <span style="font-size:0.7rem;opacity:0.8;">LIVE</span>
-              </div>
-              <div class="stat-big" id="statDownloads">—</div>
-              <span class="tile-label" data-i18n="stat_dl">Descargas totales</span>
-            </div>
-
-            <!-- 1x1 Live Flip Tile: Stars <-> Dashboard -->
-            <a class="tile tile-interactive tile-stat tile-stat-teal" href="#recorrido">
-              <div class="stat-top-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                <span class="xb-btn xb-x" aria-hidden="true">X</span>
-              </div>
-              <div class="live-flip">
-                <div class="live-flip-track">
-                  <div class="live-face">
-                    <div class="stat-big" id="statStars">—</div>
+            <!-- 1x1 3D Flip Live Tile: Downloads <-> Auto-install -->
+            <div class="live-tile-3d flip-x" data-live-interval="4800" data-live-delay="1800">
+              <div class="live-tile-inner">
+                <div class="live-tile-face tile-stat-blue">
+                  <div class="stat-top-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+                    <span style="font-size:0.68rem;letter-spacing:0.08em;opacity:0.82;">LIVE</span>
                   </div>
-                  <div class="live-face">
-                    <div class="stat-big">17559</div>
+                  <div class="stat-big" id="statDownloads">—</div>
+                  <span class="tile-label" data-i18n="stat_dl">Descargas totales</span>
+                </div>
+                <div class="live-tile-face live-tile-back tile-stat-blue-alt">
+                  <div class="stat-top-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <span style="font-size:0.68rem;letter-spacing:0.08em;opacity:0.82;">AUTO</span>
                   </div>
+                  <div class="back-copy" data-i18n-html="tile_dl_back">
+                    <strong>Sin editar archivos</strong>
+                    Instala el plugin y launch.ini solo.
+                  </div>
+                  <span class="tile-label">Blue360 Manager</span>
                 </div>
               </div>
-              <span class="tile-label" data-i18n="stat_stars_live">Estrellas · Dashboard</span>
+            </div>
+
+            <!-- 1x1 3D Flip Live Tile: Stars <-> Dashboard 17559 -->
+            <a class="live-tile-3d flip-y" href="#recorrido" data-live-interval="5600" data-live-delay="3600">
+              <div class="live-tile-inner">
+                <div class="live-tile-face tile-stat-teal">
+                  <div class="stat-top-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span class="xb-btn xb-x" aria-hidden="true">X</span>
+                  </div>
+                  <div class="stat-big" id="statStars">—</div>
+                  <span class="tile-label" data-i18n="stat_stars">Estrellas en GitHub</span>
+                </div>
+                <div class="live-tile-face live-tile-back tile-stat-teal-alt">
+                  <div class="stat-top-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+                    <span style="font-size:0.68rem;letter-spacing:0.08em;opacity:0.82;">XBOX 360</span>
+                  </div>
+                  <div class="stat-big">17559</div>
+                  <span class="tile-label" data-i18n="tile_dash_back">Guía Xbox nativa · Ver pasos</span>
+                </div>
+              </div>
             </a>
           </div>
         </div>
@@ -1254,7 +1296,9 @@
         btn_download: 'Descargar última versión',
         dl_sub: 'ZIP listo para consola · auto-instalador incluido',
         stat_dl: 'Descargas totales',
-        stat_stars_live: 'Estrellas · Dashboard',
+        stat_stars: 'Estrellas en GitHub',
+        tile_dl_back: '<strong>Sin editar archivos</strong>Instala el plugin y launch.ini solo.',
+        tile_dash_back: 'Guía Xbox nativa · Ver pasos',
         sec_story_title: 'De la descarga a tu partida en tres pasos',
         sec_story_sub: 'Sin editar archivos a mano: copia la carpeta, abre la app y controla todo desde la Guía Xbox.',
         s1_tag: 'Paso 01',
@@ -1307,7 +1351,9 @@
         btn_download: 'Download latest release',
         dl_sub: 'Console-ready ZIP · auto-installer included',
         stat_dl: 'Total downloads',
-        stat_stars_live: 'Stars · Dashboard',
+        stat_stars: 'GitHub stars',
+        tile_dl_back: '<strong>No manual config</strong>Installs plugin & launch.ini automatically.',
+        tile_dash_back: 'Native Xbox Guide · See steps',
         sec_story_title: 'From download to in-game in three steps',
         sec_story_sub: 'No manual config files: copy the folder, launch the app, and control everything from the Xbox Guide.',
         s1_tag: 'Step 01',
@@ -1482,6 +1528,26 @@
         }
       } catch (_) {}
     }
+
+    // Windows Phone 3D Live Tile staggered flip engine + hover flip
+    document.querySelectorAll('.live-tile-3d').forEach((tile) => {
+      const interval = parseInt(tile.getAttribute('data-live-interval'), 10) || 5000;
+      const delay = parseInt(tile.getAttribute('data-live-delay'), 10) || 2000;
+      let paused = false;
+      setTimeout(() => {
+        if (!paused) tile.classList.toggle('is-flipped');
+        setInterval(() => {
+          if (!paused) tile.classList.toggle('is-flipped');
+        }, interval);
+      }, delay);
+      tile.addEventListener('mouseenter', () => {
+        paused = true;
+        tile.classList.toggle('is-flipped');
+      });
+      tile.addEventListener('mouseleave', () => {
+        paused = false;
+      });
+    });
 
     buildCarousel();
     loadGitHubStats();
