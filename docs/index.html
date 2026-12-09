@@ -271,20 +271,6 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.5);
     }
 
-    .hero-creator {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .gamerpic-sm {
-      width: 22px;
-      height: 22px;
-      object-fit: cover;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-      display: block;
-    }
-
     /* Right Sub-grid: 2x2 Live Tiles Cluster */
     .start-right {
       display: grid;
@@ -766,8 +752,8 @@
     footer {
       background: var(--metro-dark);
       color: #ffffff;
-      padding: 22px 0 28px;
-      margin-top: 14px;
+      padding: 20px 0 24px;
+      margin-top: 46px;
       border-top: 4px solid var(--metro-green);
     }
 
@@ -781,17 +767,23 @@
 
     .creator-wrap {
       display: flex;
-      align-items: center;
-      gap: 12px;
+      align-items: flex-end;
+      gap: 14px;
     }
 
-    .gamerpic-md {
-      width: 44px;
-      height: 44px;
-      object-fit: cover;
-      border: 2px solid var(--metro-green);
+    .creator-avatar {
+      height: 122px;
+      width: auto;
+      margin-top: -58px;
+      object-fit: contain;
       flex-shrink: 0;
       display: block;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+      transition: transform 0.25s ease;
+    }
+
+    .creator-wrap:hover .creator-avatar {
+      transform: translateY(-4px) scale(1.03);
     }
 
     .creator-line {
@@ -907,10 +899,7 @@
             </div>
             <div class="hero-foot">
               <span>RGH · JTAG · ABadAvatar</span>
-              <span class="hero-creator">
-                <img class="gamerpic-sm" src="img/creator_gamerpic.png" alt="sebastian09781" />
-                <span><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></span>
-              </span>
+              <span><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></span>
             </div>
           </div>
 
@@ -1177,7 +1166,7 @@
   <footer>
     <div class="container footer-inner">
       <div class="creator-wrap">
-        <img class="gamerpic-md" src="img/creator_gamerpic.png" alt="Juan Sebastian Rodríguez Casas" />
+        <img class="creator-avatar" src="img/creator_avatar.png" alt="Avatar Xbox 360 de Sebas09781" />
         <div>
           <div class="creator-line">
             <span data-i18n="credit_by">Creado y mantenido por</span>
