@@ -11,21 +11,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Luminous Xbox 360 Metro Dashboard studio palette (pure CSS, original) */
-      --bg-sky-top: #f7f9fa;
-      --bg-sky-mid: #e6ebef;
-      --bg-floor: #d3dbe0;
-      --xbox-green: #107c10;
-      --xbox-green-bright: #199e19;
-      --xbox-green-dark: #0a5c0a;
-      --panel-white-top: #ffffff;
-      --panel-white-bot: #f4f6f8;
-      --panel-stage-top: #262c31;
-      --panel-stage-bot: #1a1f23;
-      --divider: #dde3e7;
-      --text-dark: #1d2328;
-      --text-dark-sub: #525e66;
-      --text-muted: #6c7880;
+      /* Authentic Windows Phone / Xbox 360 Metro Light Palette */
+      --bg: #f3f3f3;
+      --surface: #ffffff;
+      --metro-green: #107c10;
+      --metro-green-light: #169c16;
+      --metro-green-dark: #0a5c0a;
+      --metro-blue: #0078d7;
+      --metro-teal: #008272;
+      --metro-dark: #1f1f1f;
+      --metro-charcoal: #2b2b2b;
+      --border: #dcdcdc;
+      --text: #111111;
+      --text-sub: #555555;
+      --text-muted: #767676;
+      --tile-gap: 10px;
       --max-w: 1060px;
     }
 
@@ -37,23 +37,17 @@
 
     html {
       scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
       font-family: 'Segoe UI', 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
-      background: var(--bg-sky-top);
-      color: var(--text-dark);
     }
 
     body {
-      /* Bright luminous Xbox 360 Metro studio gradient with subtle horizon sheen */
-      background:
-        radial-gradient(ellipse 85% 48% at 50% 0%, #ffffff 0%, rgba(255, 255, 255, 0) 68%),
-        radial-gradient(ellipse 110% 34% at 50% 100%, rgba(16, 124, 16, 0.06) 0%, transparent 65%),
-        linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-mid) 56%, var(--bg-floor) 100%);
-      background-attachment: fixed;
-      color: var(--text-dark);
-      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
       overflow-x: hidden;
-      min-height: 100vh;
     }
 
     a {
@@ -65,7 +59,7 @@
       width: 100%;
       max-width: var(--max-w);
       margin: 0 auto;
-      padding: 0 24px;
+      padding: 0 22px;
     }
 
     /* ── Glossy Xbox 360 Controller Buttons (CSS, zero emojis) ── */
@@ -73,46 +67,42 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 21px;
-      height: 21px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       color: #ffffff;
       line-height: 1;
       flex-shrink: 0;
-      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(0, 0, 0, 0.25);
+      box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35);
     }
     .xb-a { background: radial-gradient(circle at 35% 28%, #52d952, #0d7a0d); }
     .xb-b { background: radial-gradient(circle at 35% 28%, #f25555, #a91414); }
     .xb-x { background: radial-gradient(circle at 35% 28%, #5aa0f8, #1456b0); }
-    .xb-y { background: radial-gradient(circle at 35% 28%, #fde047, #ca8a04); color: #1c1917; }
+    .xb-y { background: radial-gradient(circle at 35% 28%, #fde047, #ca8a04); color: #111; }
     .xb-bumper {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 20px;
-      padding: 0 7px;
-      border-radius: 3px;
-      background: linear-gradient(180deg, #eceff1 0%, #c6cdd2 100%);
-      border: 1px solid rgba(0, 0, 0, 0.28);
-      font-size: 0.68rem;
+      height: 19px;
+      padding: 0 6px;
+      background: #e2e2e2;
+      border: 1px solid #b8b8b8;
+      font-size: 0.67rem;
       font-weight: 700;
-      color: #262c30;
-      letter-spacing: 0.03em;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      color: #222;
     }
 
-    /* ── Xbox 360 Metro Top Pivot Bar ── */
+    /* ── Metro Pivot Header (Windows Phone / Xbox 360 style) ── */
     header {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(248, 250, 251, 0.9);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid #d5dce1;
+      background: rgba(243, 243, 243, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
 
     .nav-inner {
@@ -123,390 +113,423 @@
       gap: 20px;
     }
 
-    .brand {
-      font-size: 1.55rem;
-      font-weight: 300;
-      letter-spacing: -0.02em;
-      color: var(--text-dark);
-    }
-
-    .nav-links {
+    .pivot-group {
       display: flex;
-      align-items: stretch;
-      height: 58px;
+      align-items: baseline;
       gap: 24px;
-      font-size: 0.94rem;
-      font-weight: 400;
-      color: var(--text-muted);
     }
 
-    .nav-links a {
-      display: inline-flex;
-      align-items: center;
-      border-bottom: 3px solid transparent;
-      transition: color 0.15s ease, border-color 0.15s ease;
+    .brand {
+      font-size: 1.75rem;
+      font-weight: 300;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      text-transform: lowercase;
     }
 
-    .nav-links a:hover {
-      color: var(--xbox-green);
-      border-bottom-color: var(--xbox-green);
+    .pivot-links {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
     }
 
-    .nav-right {
+    .pivot-links a {
+      font-size: 1.15rem;
+      font-weight: 300;
+      color: #8c8c8c;
+      text-transform: lowercase;
+      transition: color 0.14s ease;
+    }
+
+    .pivot-links a:hover {
+      color: var(--metro-green);
+    }
+
+    .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
-    .status-chip {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-dark-sub);
-      padding-right: 6px;
-    }
-
-    .app-btn-sm {
+    .metro-ctrl {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 30px;
-      padding: 0 10px;
-      border: 1px solid #c9d2d8;
+      height: 32px;
+      padding: 0 11px;
       background: #ffffff;
-      color: var(--text-dark-sub);
+      border: 2px solid var(--border);
+      color: var(--text);
       font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
-    .app-btn-sm:hover {
-      background: var(--xbox-green);
-      border-color: var(--xbox-green);
+    .metro-ctrl:hover {
+      background: var(--metro-green);
+      border-color: var(--metro-green);
       color: #ffffff;
     }
 
-    /* ── Main App Sections ── */
+    /* ── Metro Sections ── */
     section {
-      padding: 34px 0;
+      padding: 28px 0;
     }
 
-    .section-title-row {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      margin-bottom: 18px;
-    }
-
-    .section-title-row h2 {
-      font-size: clamp(1.55rem, 2.8vw, 2.05rem);
-      font-weight: 300;
-      color: var(--text-dark);
-      letter-spacing: -0.015em;
-      line-height: 1.15;
-    }
-
-    .section-title-row p {
-      font-size: 0.92rem;
-      color: var(--text-dark-sub);
-    }
-
-    /* ── HERO: Exact Two-Pane Welcome Screen from 10_bienvenida.png ── */
-    .welcome-card {
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      border: 1px solid #cfd7dc;
-      box-shadow: 0 18px 40px -20px rgba(24, 38, 48, 0.28);
-      min-height: 410px;
-    }
-
-    /* Left Pane: Solid Xbox Green Brand Panel */
-    .welcome-left {
-      background: linear-gradient(180deg, #128e12 0%, #0d7a0d 100%);
-      padding: 40px 28px 28px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      color: #ffffff;
-      position: relative;
-    }
-
-    .welcome-glyph {
-      width: 108px;
-      height: 108px;
-      object-fit: contain;
-      background: transparent;
-      border: none;
+    .metro-heading {
       margin-bottom: 14px;
-      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.32));
     }
 
-    .welcome-brand-name {
-      font-size: 2.35rem;
-      font-weight: 700;
+    .metro-heading h2 {
+      font-size: clamp(1.7rem, 3vw, 2.25rem);
+      font-weight: 300;
       letter-spacing: -0.02em;
-      line-height: 1.05;
-      color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      color: var(--text);
+      line-height: 1.1;
     }
 
-    .welcome-brand-sub {
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.9);
-      margin-top: 4px;
-      margin-bottom: 32px;
+    .metro-heading p {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      margin-top: 3px;
     }
 
-    .welcome-author {
-      margin-top: auto;
-      font-size: 0.8rem;
-      line-height: 1.5;
-      color: rgba(255, 255, 255, 0.92);
-    }
-
-    .welcome-author a {
-      font-weight: 700;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.45);
-    }
-
-    /* Right Pane: Clean White/Light-Gray Info Panel */
-    .welcome-right {
-      background: linear-gradient(180deg, var(--panel-white-top) 0%, var(--panel-white-bot) 100%);
-      color: var(--text-dark);
-      padding: 36px 38px 30px;
+    /* ── Metro Tile Base & Tactile Press/Tilt ── */
+    .tile {
+      position: relative;
       display: flex;
       flex-direction: column;
+      border-radius: 0;
+      overflow: hidden;
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), outline-color 0.14s ease;
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+    }
+
+    .tile-interactive:hover {
+      outline-color: rgba(255, 255, 255, 0.75);
+      transform: scale(0.992);
+    }
+
+    .tile-interactive:active {
+      transform: scale(0.972);
+    }
+
+    .tile-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── HERO: Authentic Windows Phone / Xbox Metro Start Screen Mosaic ── */
+    .start-mosaic {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: var(--tile-gap);
+    }
+
+    /* Big 2x2 Green Hero Live Tile */
+    .tile-hero-main {
+      background: var(--metro-green);
+      color: #ffffff;
+      padding: 28px 28px 22px;
+      min-height: 340px;
       justify-content: space-between;
     }
 
-    .welcome-right h1 {
-      font-size: clamp(1.65rem, 3vw, 2.25rem);
-      font-weight: 400;
-      line-height: 1.18;
-      letter-spacing: -0.015em;
-      color: var(--text-dark);
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--divider);
-      margin-bottom: 16px;
-    }
-
-    .welcome-right h1 strong {
-      font-weight: 600;
-      color: var(--xbox-green);
-    }
-
-    .welcome-copy {
-      font-size: 0.96rem;
-      color: var(--text-dark-sub);
-      line-height: 1.62;
-      margin-bottom: 20px;
-    }
-
-    /* Live Metrics Row styled like Blue360 status lines */
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      padding: 14px 0;
-      border-top: 1px solid var(--divider);
-      border-bottom: 1px solid var(--divider);
-      margin-bottom: 22px;
-    }
-
-    .stat-box strong {
-      display: block;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text-dark);
-    }
-
-    .stat-box span {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-dark-sub);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .cta-row {
+    .hero-top-row {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .btn-xbox-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 20px;
-      background: var(--xbox-green);
-      color: #ffffff;
-      font-size: 0.92rem;
-      font-weight: 600;
-      border: none;
-      transition: background 0.15s ease;
-    }
-
-    .btn-xbox-primary:hover {
-      background: var(--xbox-green-bright);
-    }
-
-    .btn-xbox-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 18px;
-      background: #ffffff;
-      color: var(--text-dark);
-      font-size: 0.92rem;
-      font-weight: 600;
-      border: 1px solid #bfc6cb;
-      transition: border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn-xbox-secondary:hover {
-      border-color: var(--xbox-green);
-      color: var(--xbox-green);
-    }
-
-    /* ── STEP-BY-STEP: Exact Split Menu from 01_menu.png ── */
-    .menu-split {
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      border: 1px solid #cfd7dc;
-      box-shadow: 0 18px 40px -20px rgba(24, 38, 48, 0.28);
-    }
-
-    /* Left Pane: White List with Solid Green Active Selection */
-    .menu-list-pane {
-      background: linear-gradient(180deg, var(--panel-white-top) 0%, var(--panel-white-bot) 100%);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .step-row {
-      width: 100%;
-      text-align: left;
+    .hero-glyph {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
       background: transparent;
       border: none;
-      border-bottom: 1px solid var(--divider);
-      padding: 18px 20px;
+    }
+
+    .hero-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(0, 0, 0, 0.2);
+      padding: 4px 10px;
+    }
+
+    .tile-hero-main h1 {
+      font-size: clamp(1.85rem, 3.4vw, 2.55rem);
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 18px 0 10px;
+    }
+
+    .tile-hero-main h1 strong {
+      font-weight: 600;
+    }
+
+    .tile-hero-main p {
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.9);
+      line-height: 1.48;
+      max-width: 460px;
+    }
+
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .hero-foot a {
+      font-weight: 700;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    /* Right Sub-grid: 2x2 Live Tiles Cluster */
+    .start-right {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: var(--tile-gap);
+    }
+
+    /* Wide 2x1 Download Action Tile */
+    .tile-download {
+      grid-column: 1 / -1;
+      background: var(--metro-dark);
+      color: #ffffff;
+      padding: 20px 22px;
+      justify-content: space-between;
+    }
+
+    .tile-download:hover {
+      background: var(--metro-green-dark);
+    }
+
+    .dl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dl-title {
+      font-size: 1.25rem;
+      font-weight: 300;
+      margin-top: 8px;
+    }
+
+    .dl-sub {
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.76);
+      margin-top: 2px;
+    }
+
+    .dl-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+    }
+
+    /* 1x1 Live Counter Tiles */
+    .tile-stat {
+      padding: 16px 18px;
+      color: #ffffff;
+      justify-content: space-between;
+      min-height: 150px;
+    }
+
+    .tile-stat-blue {
+      background: var(--metro-blue);
+    }
+
+    .tile-stat-teal {
+      background: var(--metro-teal);
+    }
+
+    .stat-big {
+      font-size: 2.35rem;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-top-icon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0.9;
+    }
+
+    /* Live Tile Vertical Peek Animation (Windows Phone Live Tile) */
+    .live-flip {
+      position: relative;
+      height: 54px;
+      overflow: hidden;
+    }
+
+    .live-flip-track {
+      display: flex;
+      flex-direction: column;
+      animation: metroPeek 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+
+    .live-face {
+      height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .live-face small {
+      font-size: 0.74rem;
+      opacity: 0.85;
+    }
+
+    @keyframes metroPeek {
+      0%, 42% { transform: translateY(0); }
+      50%, 92% { transform: translateY(-54px); }
+      100% { transform: translateY(0); }
+    }
+
+    /* ── STEP-BY-STEP: Metro Tile List + Synced Real Console Slider ── */
+    .story-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: var(--tile-gap);
+      align-items: stretch;
+    }
+
+    .step-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tile-gap);
+    }
+
+    .step-tile {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: none;
+      border-left: 5px solid #cfcfcf;
+      padding: 14px 16px;
       cursor: pointer;
       font-family: inherit;
+      color: var(--text);
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      color: var(--text-dark);
-      transition: background 0.12s ease;
+      gap: 12px;
+      flex: 1;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
     }
 
-    .step-row:hover {
-      background: rgba(14, 130, 14, 0.08);
+    .step-tile:hover {
+      border-left-color: var(--metro-green);
+      background: #fafafa;
     }
 
-    /* Exact Green Selected Row from 01_menu.png */
-    .step-row.active {
-      background: var(--xbox-green);
+    .step-tile.active {
+      background: var(--metro-green);
+      border-left-color: var(--metro-green-dark);
       color: #ffffff;
-      border-bottom-color: var(--xbox-green-dark);
+    }
+
+    .step-tile:active {
+      transform: scale(0.985);
     }
 
     .step-icon {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       margin-top: 2px;
-      color: var(--text-dark);
+      color: var(--metro-green);
     }
 
-    .step-row.active .step-icon {
+    .step-tile.active .step-icon {
       color: #ffffff;
     }
 
-    .step-label {
+    .step-tag {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--xbox-green);
+      letter-spacing: 0.08em;
+      color: var(--metro-green);
       margin-bottom: 2px;
     }
 
-    .step-row.active .step-label {
-      color: rgba(255, 255, 255, 0.82);
+    .step-tile.active .step-tag {
+      color: rgba(255, 255, 255, 0.8);
     }
 
-    .step-row h3 {
-      font-size: 0.98rem;
+    .step-tile h3 {
+      font-size: 0.94rem;
       font-weight: 600;
-      margin-bottom: 4px;
-      color: inherit;
+      margin-bottom: 3px;
     }
 
-    .step-row p {
-      font-size: 0.83rem;
-      color: var(--text-dark-sub);
-      line-height: 1.48;
+    .step-tile p {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      line-height: 1.4;
     }
 
-    .step-row.active p {
+    .step-tile.active p {
       color: rgba(255, 255, 255, 0.92);
     }
 
     .code-inline {
       font-family: Consolas, ui-monospace, monospace;
-      font-size: 0.78rem;
-      color: var(--xbox-green-dark);
-      background: rgba(14, 130, 14, 0.1);
-      padding: 1px 5px;
+      font-size: 0.76rem;
+      color: var(--metro-green-dark);
+      background: rgba(16, 124, 16, 0.1);
+      padding: 0 4px;
     }
 
-    .step-row.active .code-inline {
+    .step-tile.active .code-inline {
       color: #ffffff;
-      background: rgba(0, 0, 0, 0.24);
+      background: rgba(0, 0, 0, 0.25);
     }
 
-    .list-tip {
-      margin-top: auto;
-      padding: 14px 20px;
-      font-size: 0.78rem;
-      color: var(--text-dark-sub);
-      background: rgba(0, 0, 0, 0.03);
-      border-top: 1px solid var(--divider);
-    }
-
-    /* Right Pane: Dark Metro Media Stage for Real Console Slider */
-    .menu-detail-pane {
-      background: linear-gradient(180deg, var(--panel-stage-top) 0%, var(--panel-stage-bot) 100%);
-      padding: 20px 22px 18px;
+    /* Right Wide Metro Preview Tile */
+    .slider-tile {
+      background: var(--metro-dark);
+      color: #ffffff;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
     }
 
     .carousel-viewport {
       position: relative;
       overflow: hidden;
       aspect-ratio: 16 / 9;
-      background: #141719;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.55);
+      background: #0e0e0e;
     }
 
     .carousel-track {
       display: flex;
       height: 100%;
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
 
@@ -529,292 +552,278 @@
       transform: translateY(-50%);
       z-index: 4;
       width: 36px;
-      height: 48px;
+      height: 46px;
       border: none;
-      background: rgba(20, 24, 27, 0.72);
+      background: rgba(0, 0, 0, 0.65);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: background 0.14s ease;
     }
 
     .carousel-arrow:hover {
-      background: var(--xbox-green);
+      background: var(--metro-green);
     }
 
     .carousel-arrow.prev { left: 0; }
     .carousel-arrow.next { right: 0; }
 
     .carousel-bar {
+      padding: 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
+      background: var(--metro-charcoal);
     }
 
     .carousel-meta {
       display: flex;
       align-items: baseline;
-      gap: 10px;
+      gap: 9px;
     }
 
     .carousel-count {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      color: #c8f7c8;
+      color: #86efac;
       font-variant-numeric: tabular-nums;
     }
 
     .carousel-title {
-      font-size: 0.94rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: #ffffff;
     }
 
     .carousel-desc {
-      font-size: 0.84rem;
-      color: rgba(255, 255, 255, 0.84);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.78);
     }
 
     .carousel-dots {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .dot {
       width: 10px;
       height: 4px;
       border: none;
-      background: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.3);
       cursor: pointer;
       padding: 0;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
     }
 
     .dot.active {
-      width: 24px;
-      background: #ffffff;
+      width: 22px;
+      background: var(--metro-green-light);
     }
 
-    /* Floating Prompt Bar on bright Metro studio canvas */
     .prompt-bar {
-      margin-top: 14px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 14px;
-      font-size: 0.85rem;
-      color: var(--text-dark);
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--text-sub);
     }
 
     .prompt-group {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 20px;
+      gap: 16px;
     }
 
     .prompt-item {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-weight: 400;
+      gap: 6px;
+      font-weight: 500;
     }
 
-    /* ── LAST SECTION: Todo lo esencial (App Cards + Slate Specs Bar) ── */
+    /* ── LAST SECTION: Compact Metro Feature Tiles + System Tiles ── */
     .features-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: var(--tile-gap);
+      margin-bottom: var(--tile-gap);
     }
 
-    .app-card {
-      background: linear-gradient(180deg, var(--panel-white-top) 0%, var(--panel-white-bot) 100%);
-      color: var(--text-dark);
-      border: 1px solid #cfd7dc;
-      box-shadow: 0 12px 26px -18px rgba(24, 38, 48, 0.25);
+    .feat-tile {
+      background: #ffffff;
+      color: var(--text);
       display: flex;
       flex-direction: column;
-      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+      outline: 2px solid transparent;
+      outline-offset: -2px;
+      transition: outline-color 0.14s ease, transform 0.14s ease;
     }
 
-    .app-card:hover {
-      border-color: var(--xbox-green);
-      transform: translateY(-2px);
-      box-shadow: 0 14px 28px -16px rgba(16, 124, 16, 0.3);
+    .feat-tile:hover {
+      outline-color: var(--metro-green);
+      transform: scale(0.992);
     }
 
-    .app-card-head {
-      background: var(--xbox-green);
+    .feat-head {
+      padding: 8px 13px;
       color: #ffffff;
-      padding: 9px 14px;
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
     }
 
-    .app-card-shot {
+    .feat-head.c-green { background: var(--metro-green); }
+    .feat-head.c-blue  { background: var(--metro-blue); }
+    .feat-head.c-teal  { background: var(--metro-teal); }
+
+    .feat-shot {
       width: 100%;
       aspect-ratio: 16 / 8.5;
       overflow: hidden;
-      background: #141719;
-      border-bottom: 1px solid var(--divider);
+      background: #111;
     }
 
-    .app-card-shot img {
+    .feat-shot img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.3s ease;
     }
 
-    .app-card:hover .app-card-shot img {
-      transform: scale(1.03);
-    }
-
-    .app-card-body {
-      padding: 12px 14px 13px;
+    .feat-body {
+      padding: 11px 13px 12px;
       display: flex;
       flex-direction: column;
-      flex: 1;
-    }
-
-    .app-card-body > p {
-      font-size: 0.81rem;
-      color: var(--text-dark-sub);
-      margin-bottom: 9px;
-      line-height: 1.38;
-    }
-
-    .app-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 0.78rem;
-      line-height: 1.34;
-      color: var(--text-dark);
-      padding-top: 9px;
-      border-top: 1px solid var(--divider);
-    }
-
-    .app-list li {
-      display: flex;
-      align-items: flex-start;
       gap: 8px;
     }
 
-    .app-list svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: var(--xbox-green);
+    .feat-body > p {
+      font-size: 0.79rem;
+      color: var(--text-sub);
+      line-height: 1.36;
     }
 
-    /* Clean Metro System Specs Strip */
-    .specs-panel {
-      background: #ffffff;
-      border: 1px solid #cfd7dc;
-      border-left: 4px solid var(--xbox-green);
-      padding: 16px 20px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-      box-shadow: 0 12px 26px -18px rgba(24, 38, 48, 0.22);
+    .feat-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.76rem;
+      line-height: 1.32;
+      color: var(--text);
+      padding-top: 8px;
+      border-top: 1px solid #e6e6e6;
     }
 
-    .spec-item {
+    .feat-list li {
       display: flex;
       align-items: flex-start;
-      gap: 12px;
+      gap: 7px;
     }
 
+    .feat-list svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--metro-green);
+    }
+
+    /* 3 Compact Metro System Info Tiles */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--tile-gap);
+    }
+
+    .spec-tile {
+      background: #ffffff;
+      border-left: 4px solid var(--metro-green);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .spec-tile.s-blue { border-left-color: var(--metro-blue); }
+    .spec-tile.s-teal { border-left-color: var(--metro-teal); }
+
     .spec-icon {
-      color: var(--xbox-green);
+      color: var(--text);
       flex-shrink: 0;
       margin-top: 2px;
     }
 
-    .spec-item strong {
+    .spec-tile strong {
       display: block;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-dark);
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
 
-    .spec-item span {
-      font-size: 0.81rem;
-      color: var(--text-dark-sub);
-      line-height: 1.45;
+    .spec-tile span {
       display: block;
+      font-size: 0.77rem;
+      color: var(--text-sub);
+      line-height: 1.35;
     }
 
-    /* ── Footer ── */
+    /* ── Metro Footer ── */
     footer {
-      border-top: 2px solid var(--xbox-green);
-      background: rgba(255, 255, 255, 0.82);
-      padding: 24px 0 32px;
-      margin-top: 10px;
+      background: var(--metro-dark);
+      color: #ffffff;
+      padding: 22px 0 28px;
+      margin-top: 14px;
+      border-top: 4px solid var(--metro-green);
     }
 
     .footer-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 18px;
       flex-wrap: wrap;
-    }
-
-    .creator-block {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
     }
 
     .creator-line {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 0.88rem;
-      color: var(--text-dark);
-      font-weight: 500;
+      font-size: 0.86rem;
+      color: #ffffff;
     }
 
     .creator-line svg {
-      color: var(--xbox-green);
+      color: #86efac;
     }
 
     .creator-line a {
       font-weight: 700;
-      color: var(--xbox-green);
-      border-bottom: 1px solid rgba(16, 124, 16, 0.35);
-    }
-
-    .creator-line a:hover {
-      color: var(--xbox-green-dark);
-      border-bottom-color: var(--xbox-green-dark);
+      color: #86efac;
+      border-bottom: 1px solid rgba(134, 239, 172, 0.45);
     }
 
     .footer-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.65);
+      margin-top: 3px;
     }
 
     .footer-links {
       display: flex;
       align-items: center;
       gap: 18px;
-      font-size: 0.84rem;
-      color: var(--text-dark-sub);
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.88);
       font-weight: 600;
     }
 
@@ -822,64 +831,51 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: color 0.15s ease;
+      transition: color 0.14s ease;
     }
 
     .footer-links a:hover {
-      color: var(--xbox-green);
+      color: #86efac;
     }
 
     /* ── Responsive ── */
     @media (max-width: 900px) {
-      .welcome-card,
-      .menu-split,
+      .start-mosaic,
+      .story-grid,
       .features-grid,
-      .specs-panel {
+      .specs-grid {
         grid-template-columns: 1fr;
       }
 
-      .welcome-left {
-        padding: 30px 24px;
-      }
-
-      .welcome-brand-sub {
-        margin-bottom: 18px;
-      }
-
-      .stats-row {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .nav-links,
-      .status-chip {
+      .pivot-links {
         display: none;
       }
     }
 
     @media (max-width: 560px) {
-      section { padding: 24px 0; }
-      .welcome-right { padding: 24px 20px; }
-      .menu-detail-pane { padding: 14px; }
+      section { padding: 20px 0; }
+      .tile-hero-main { padding: 22px 20px; min-height: auto; }
       .carousel-meta { flex-direction: column; gap: 2px; }
     }
   </style>
 </head>
 <body>
-  <!-- App Top Bar -->
+  <!-- Metro Pivot Header -->
   <header>
     <div class="container nav-inner">
-      <a class="brand" href="#">Blue360</a>
-      <nav class="nav-links" aria-label="Navegación principal">
-        <a href="#recorrido" data-i18n="nav_story">Cómo funciona</a>
-        <a href="#funciones" data-i18n="nav_features">Funciones</a>
-      </nav>
-      <div class="nav-right">
-        <span class="status-chip" id="topStatus">v3.4.0 beta · Dashboard 17559</span>
-        <a class="app-btn-sm" href="https://github.com/sebastian09781/Blue360" target="_blank" rel="noopener" aria-label="GitHub">
+      <div class="pivot-group">
+        <a class="brand" href="#">blue360</a>
+        <nav class="pivot-links" aria-label="Navegación principal">
+          <a href="#recorrido" data-i18n="nav_story">cómo funciona</a>
+          <a href="#funciones" data-i18n="nav_features">funciones</a>
+        </nav>
+      </div>
+      <div class="nav-actions">
+        <a class="metro-ctrl" href="https://github.com/sebastian09781/Blue360" target="_blank" rel="noopener" aria-label="GitHub">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
           <span>GitHub</span>
         </a>
-        <button id="langToggle" class="app-btn-sm" type="button" aria-label="Cambiar idioma">
+        <button id="langToggle" class="metro-ctrl" type="button" aria-label="Cambiar idioma">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span id="langLabel">EN</span>
         </button>
@@ -888,118 +884,126 @@
   </header>
 
   <main>
-    <!-- Hero: Welcome Card (identical to 10_bienvenida.png) -->
+    <!-- Hero: Metro Start Screen Live Tiles Mosaic -->
     <section>
       <div class="container">
-        <div class="welcome-card">
-          <div class="welcome-left">
-            <img class="welcome-glyph" src="img/blue360_icon_glyph.png" alt="Blue360" />
-            <div class="welcome-brand-name">Blue360</div>
-            <div class="welcome-brand-sub">Bluetooth controllers &amp; headphones</div>
-            <div class="welcome-author">
-              <div id="leftVer">v3.4.0 beta</div>
-              <div><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></div>
+        <div class="start-mosaic">
+          <!-- Big 2x2 Green Hero Tile -->
+          <div class="tile tile-hero-main">
+            <div>
+              <div class="hero-top-row">
+                <img class="hero-glyph" src="img/blue360_icon_glyph.png" alt="Blue360" />
+                <span class="hero-badge" id="heroBadge">v3.4.0 beta · 17559</span>
+              </div>
+              <h1 data-i18n-html="hero_title">
+                <strong>Bluetooth</strong> y música MP3<br />para tu Xbox 360
+              </h1>
+              <p data-i18n="hero_sub">
+                Conecta tus controles actuales, escucha el juego y tus canciones en audífonos inalámbricos y contrólalo todo desde la Guía Xbox sin salir de la partida.
+              </p>
+            </div>
+            <div class="hero-foot">
+              <span>RGH · JTAG · ABadAvatar</span>
+              <span><span data-i18n="by_short">por</span> <a href="https://github.com/sebastian09781" target="_blank" rel="noopener">sebastian09781</a></span>
             </div>
           </div>
 
-          <div class="welcome-right">
-            <div>
-              <h1 data-i18n-html="hero_title">
-                <strong>Bluetooth</strong> y música MP3 para tu Xbox 360
-              </h1>
-              <p class="welcome-copy" data-i18n="hero_sub">
-                Dale una segunda vida a tu consola: conecta tus controles actuales, escucha el juego y tus canciones en audífonos inalámbricos y contrólalo todo desde la Guía Xbox sin salir de la partida.
-              </p>
-            </div>
-
-            <div>
-              <div class="stats-row" role="region" aria-label="Estadísticas del proyecto">
-                <div class="stat-box">
-                  <strong id="statVersion">v3.4.0</strong>
-                  <span data-i18n="stat_ver">Versión</span>
-                </div>
-                <div class="stat-box">
-                  <strong id="statDownloads">—</strong>
-                  <span data-i18n="stat_dl">Descargas</span>
-                </div>
-                <div class="stat-box">
-                  <strong id="statStars">—</strong>
-                  <span data-i18n="stat_stars">Estrellas</span>
-                </div>
-                <div class="stat-box">
-                  <strong>17559</strong>
-                  <span data-i18n="stat_dash">Dashboard</span>
-                </div>
-              </div>
-
-              <div class="cta-row">
-                <a id="downloadBtn" class="btn-xbox-primary" href="https://github.com/sebastian09781/Blue360/releases/latest" target="_blank" rel="noopener">
+          <!-- Right 2x2 Live Tiles Cluster -->
+          <div class="start-right">
+            <!-- Wide 2x1 Download Live Tile -->
+            <a id="downloadBtn" class="tile tile-interactive tile-download" href="https://github.com/sebastian09781/Blue360/releases/latest" target="_blank" rel="noopener">
+              <div>
+                <div class="dl-top">
                   <span class="xb-btn xb-a" aria-hidden="true">A</span>
-                  <span data-i18n="btn_download">Descargar última versión</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                </a>
-                <a class="btn-xbox-secondary" href="#recorrido">
-                  <span class="xb-btn xb-x" aria-hidden="true">X</span>
-                  <span data-i18n="btn_install">Ver cómo funciona</span>
-                </a>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </div>
+                <div class="dl-title" data-i18n="btn_download">Descargar última versión</div>
+                <div class="dl-sub" id="dlSub">ZIP listo para consola · auto-instalador incluido</div>
               </div>
+              <div class="dl-bottom">
+                <span class="tile-label" id="statVersion">v3.4.0 beta</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+            </a>
+
+            <!-- 1x1 Live Tile: Downloads -->
+            <div class="tile tile-interactive tile-stat tile-stat-blue">
+              <div class="stat-top-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+                <span style="font-size:0.7rem;opacity:0.8;">LIVE</span>
+              </div>
+              <div class="stat-big" id="statDownloads">—</div>
+              <span class="tile-label" data-i18n="stat_dl">Descargas totales</span>
             </div>
+
+            <!-- 1x1 Live Flip Tile: Stars <-> Dashboard -->
+            <a class="tile tile-interactive tile-stat tile-stat-teal" href="#recorrido">
+              <div class="stat-top-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span class="xb-btn xb-x" aria-hidden="true">X</span>
+              </div>
+              <div class="live-flip">
+                <div class="live-flip-track">
+                  <div class="live-face">
+                    <div class="stat-big" id="statStars">—</div>
+                  </div>
+                  <div class="live-face">
+                    <div class="stat-big">17559</div>
+                  </div>
+                </div>
+              </div>
+              <span class="tile-label" data-i18n="stat_stars_live">Estrellas · Dashboard</span>
+            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Step-by-Step Storytelling: Exact Split Menu from 01_menu.png -->
+    <!-- Step-by-Step Storytelling + Synced Real Console Slider -->
     <section id="recorrido">
       <div class="container">
-        <div class="section-title-row">
+        <div class="metro-heading">
           <h2 data-i18n="sec_story_title">De la descarga a tu partida en tres pasos</h2>
-          <p data-i18n="sec_story_sub">Sin editar archivos a mano: copia, abre la app y controla desde la Guía.</p>
+          <p data-i18n="sec_story_sub">Sin editar archivos a mano: copia la carpeta, abre la app y controla todo desde la Guía Xbox.</p>
         </div>
 
-        <div class="menu-split">
-          <!-- Left: White List with Solid Green Selection -->
-          <div class="menu-list-pane" role="tablist" aria-label="Pasos de instalación">
-            <button type="button" class="step-row active" data-step="0">
+        <div class="story-grid">
+          <div class="step-stack" role="tablist" aria-label="Pasos de instalación">
+            <button type="button" class="step-tile active" data-step="0">
               <span class="step-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </span>
               <div>
-                <span class="step-label" data-i18n="s1_tag">Paso 01</span>
+                <span class="step-tag" data-i18n="s1_tag">Paso 01</span>
                 <h3 data-i18n="s1_title">Descarga y copia a tu consola</h3>
                 <p data-i18n-html="s1_desc">Baja el ZIP y copia la carpeta a <span class="code-inline">Hdd1:\Apps\Blue360\</span> por USB o FTP desde Aurora.</p>
               </div>
             </button>
 
-            <button type="button" class="step-row" data-step="1">
+            <button type="button" class="step-tile" data-step="1">
               <span class="step-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               </span>
               <div>
-                <span class="step-label" data-i18n="s2_tag">Paso 02</span>
+                <span class="step-tag" data-i18n="s2_tag">Paso 02</span>
                 <h3 data-i18n="s2_title">Abre la app y configura todo</h3>
-                <p data-i18n-html="s2_desc">Ejecuta <span class="code-inline">default.xex</span>. Instala el plugin, actualiza <span class="code-inline">launch.ini</span>, elige tu carpeta de MP3 y empareja tus dispositivos.</p>
+                <p data-i18n-html="s2_desc">Ejecuta <span class="code-inline">default.xex</span>. Instala el plugin, configura <span class="code-inline">launch.ini</span>, elige tu carpeta de MP3 y empareja dispositivos.</p>
               </div>
             </button>
 
-            <button type="button" class="step-row" data-step="2">
+            <button type="button" class="step-tile" data-step="2">
               <span class="step-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
               </span>
               <div>
-                <span class="step-label" data-i18n="s3_tag">Paso 03</span>
+                <span class="step-tag" data-i18n="s3_tag">Paso 03</span>
                 <h3 data-i18n="s3_title">Reinicia y controla en la Guía</h3>
                 <p data-i18n="s3_desc">Abre la Guía Xbox dentro de cualquier juego y entra a Multimedia: conecta dispositivos, cambia canciones y ajusta volúmenes.</p>
               </div>
             </button>
-
-            <div class="list-tip" data-i18n="list_tip">
-              Consejo: haz clic en cada paso o usa las flechas para recorrer todas las pantallas reales de la consola.
-            </div>
           </div>
 
-          <!-- Right: Translucent Slate-Gray Panel with Real Console Slider -->
-          <div class="menu-detail-pane">
+          <div class="tile slider-tile">
             <div class="carousel-viewport" id="carouselViewport">
               <div class="carousel-track" id="carouselTrack"></div>
               <button class="carousel-arrow prev" id="prevSlide" type="button" aria-label="Anterior">
@@ -1023,7 +1027,6 @@
           </div>
         </div>
 
-        <!-- Floating Bottom Legend Bar (identical to 01_menu.png) -->
         <div class="prompt-bar">
           <div class="prompt-group">
             <span class="prompt-item"><span class="xb-btn xb-a">A</span> <span data-i18n="p_select">Seleccionar paso</span></span>
@@ -1036,90 +1039,90 @@
       </div>
     </section>
 
-    <!-- Everything Essential (Last Section) -->
+    <!-- Everything Essential (Compact Metro Tiles, Last Section) -->
     <section id="funciones">
       <div class="container">
-        <div class="section-title-row">
+        <div class="metro-heading">
           <h2 data-i18n="sec_feat_title">Todo lo esencial, integrado</h2>
           <p data-i18n="sec_feat_sub">Plugin ligero de DashLaunch + Manager pensado para encender y jugar.</p>
         </div>
 
         <div class="features-grid">
-          <article class="app-card">
-            <div class="app-card-head">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
+          <article class="feat-tile">
+            <div class="feat-head c-green">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
               <span data-i18n="f2_title">Guía Xbox nativa</span>
             </div>
-            <div class="app-card-shot">
+            <div class="feat-shot">
               <img src="screenshots/06_guia_multimedia.png" alt="Guía Xbox nativa Blue360" loading="lazy" />
             </div>
-            <div class="app-card-body">
-              <p data-i18n="f2_desc">Gestiona dispositivos, reproducción y volúmenes desde la pestaña Multimedia sin salir de tu partida.</p>
-              <ul class="app-list">
+            <div class="feat-body">
+              <p data-i18n="f2_desc">Gestiona dispositivos, reproducción y volúmenes desde Multimedia sin salir de tu partida.</p>
+              <ul class="feat-list">
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f2_b1">Conecta o empareja dispositivos en un toque</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f2_b2">Volumen independiente para juego y música</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f2_b3">Activable o desactivable cuando quieras en Opciones</span>
                 </li>
               </ul>
             </div>
           </article>
 
-          <article class="app-card">
-            <div class="app-card-head">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+          <article class="feat-tile">
+            <div class="feat-head c-blue">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
               <span data-i18n="f1_title">Controles y Audio Bluetooth</span>
             </div>
-            <div class="app-card-shot">
+            <div class="feat-shot">
               <img src="screenshots/02_dispositivos.png" alt="Dispositivos Bluetooth en Blue360" loading="lazy" />
             </div>
-            <div class="app-card-body">
+            <div class="feat-body">
               <p data-i18n="f1_desc">Usa tus controles modernos y audífonos inalámbricos en cualquier juego con baja latencia.</p>
-              <ul class="app-list">
+              <ul class="feat-list">
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f1_b1">DualSense, DualShock 4, Xbox One/Series y Switch Pro</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f1_b2">Audífonos y parlantes A2DP con mezcla de juego y música</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f1_b3">Reconexión automática y probador de botones integrado</span>
                 </li>
               </ul>
             </div>
           </article>
 
-          <article class="app-card">
-            <div class="app-card-head">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <article class="feat-tile">
+            <div class="feat-head c-teal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               <span data-i18n="f3_title">Música MP3 y Auto-instalación</span>
             </div>
-            <div class="app-card-shot">
+            <div class="feat-shot">
               <img src="screenshots/08_musica.png" alt="Reproductor MP3 Blue360" loading="lazy" />
             </div>
-            <div class="app-card-body">
+            <div class="feat-body">
               <p data-i18n="f3_desc">Reproductor ligero en segundo plano con explorador visual de carpetas y asistente automático.</p>
-              <ul class="app-list">
+              <ul class="feat-list">
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f3_b1">Explora Hdd1 y Usb0–2 visualmente sin escribir rutas</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f3_b2">Instala bt360.xex y configura launch.ini automáticamente</span>
                 </li>
                 <li>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span data-i18n="f3_b3">Actualizador OTA integrado dentro del propio Manager</span>
                 </li>
               </ul>
@@ -1127,25 +1130,25 @@
           </article>
         </div>
 
-        <div class="specs-panel">
-          <div class="spec-item">
-            <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
+        <div class="specs-grid">
+          <div class="spec-tile">
+            <svg class="spec-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg>
             <div>
               <strong data-i18n="sp1_t">Consola compatible</strong>
               <span data-i18n="sp1_d">Xbox 360 con RGH, JTAG o ABadAvatar en dashboard 17559.</span>
             </div>
           </div>
 
-          <div class="spec-item">
-            <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14"/><path d="m8 6 4-4 4 4"/><circle cx="12" cy="19" r="3"/></svg>
+          <div class="spec-tile s-blue">
+            <svg class="spec-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v14"/><path d="m8 6 4-4 4 4"/><circle cx="12" cy="19" r="3"/></svg>
             <div>
               <strong data-i18n="sp2_t">Adaptador USB Bluetooth</strong>
               <span data-i18n="sp2_d">CSR 4.0 (recomendado), Broadcom BCM20702 o Realtek RTL8761B.</span>
             </div>
           </div>
 
-          <div class="spec-item">
-            <svg class="spec-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          <div class="spec-tile s-teal">
+            <svg class="spec-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
             <div>
               <strong data-i18n="sp3_t">Atajos rápidos en juego</strong>
               <span data-i18n="sp3_d">Botón Guía → Multimedia · R3 toque: pausa · R3 mantener: silencio.</span>
@@ -1156,10 +1159,10 @@
     </section>
   </main>
 
-  <!-- Footer -->
+  <!-- Metro Footer -->
   <footer>
     <div class="container footer-inner">
-      <div class="creator-block">
+      <div>
         <div class="creator-line">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span data-i18n="credit_by">Creado y mantenido por</span>
@@ -1243,29 +1246,26 @@
 
     const I18N = {
       es: {
-        nav_story: 'Cómo funciona',
-        nav_features: 'Funciones',
+        nav_story: 'cómo funciona',
+        nav_features: 'funciones',
         by_short: 'por',
-        hero_title: '<strong>Bluetooth</strong> y música MP3 para tu Xbox 360',
-        hero_sub: 'Dale una segunda vida a tu consola: conecta tus controles actuales, escucha el juego y tus canciones en audífonos inalámbricos y contrólalo todo desde la Guía Xbox sin salir de la partida.',
+        hero_title: '<strong>Bluetooth</strong> y música MP3<br />para tu Xbox 360',
+        hero_sub: 'Conecta tus controles actuales, escucha el juego y tus canciones en audífonos inalámbricos y contrólalo todo desde la Guía Xbox sin salir de la partida.',
         btn_download: 'Descargar última versión',
-        btn_install: 'Ver cómo funciona',
-        stat_ver: 'Versión',
-        stat_dl: 'Descargas',
-        stat_stars: 'Estrellas',
-        stat_dash: 'Dashboard',
+        dl_sub: 'ZIP listo para consola · auto-instalador incluido',
+        stat_dl: 'Descargas totales',
+        stat_stars_live: 'Estrellas · Dashboard',
         sec_story_title: 'De la descarga a tu partida en tres pasos',
-        sec_story_sub: 'Sin editar archivos a mano: copia, abre la app y controla desde la Guía.',
+        sec_story_sub: 'Sin editar archivos a mano: copia la carpeta, abre la app y controla todo desde la Guía Xbox.',
         s1_tag: 'Paso 01',
         s1_title: 'Descarga y copia a tu consola',
         s1_desc: 'Baja el ZIP y copia la carpeta a <span class="code-inline">Hdd1:\\Apps\\Blue360\\</span> por USB o FTP desde Aurora.',
         s2_tag: 'Paso 02',
         s2_title: 'Abre la app y configura todo',
-        s2_desc: 'Ejecuta <span class="code-inline">default.xex</span>. Instala el plugin, actualiza <span class="code-inline">launch.ini</span>, elige tu carpeta de MP3 y empareja tus dispositivos.',
+        s2_desc: 'Ejecuta <span class="code-inline">default.xex</span>. Instala el plugin, configura <span class="code-inline">launch.ini</span>, elige tu carpeta de MP3 y empareja dispositivos.',
         s3_tag: 'Paso 03',
         s3_title: 'Reinicia y controla en la Guía',
         s3_desc: 'Abre la Guía Xbox dentro de cualquier juego y entra a Multimedia: conecta dispositivos, cambia canciones y ajusta volúmenes.',
-        list_tip: 'Consejo: haz clic en cada paso o usa las flechas para recorrer todas las pantallas reales de la consola.',
         p_select: 'Seleccionar paso',
         p_slide: 'Deslizar capturas',
         p_dl: 'Descargar ZIP',
@@ -1277,7 +1277,7 @@
         f1_b2: 'Audífonos y parlantes A2DP con mezcla de juego y música',
         f1_b3: 'Reconexión automática y probador de botones integrado',
         f2_title: 'Guía Xbox nativa',
-        f2_desc: 'Gestiona dispositivos, reproducción y volúmenes desde la pestaña Multimedia sin salir de tu partida.',
+        f2_desc: 'Gestiona dispositivos, reproducción y volúmenes desde Multimedia sin salir de tu partida.',
         f2_b1: 'Conecta o empareja dispositivos en un toque',
         f2_b2: 'Volumen independiente para juego y música',
         f2_b3: 'Activable o desactivable cuando quieras en Opciones',
@@ -1299,29 +1299,26 @@
         link_issues: 'Reportar fallo'
       },
       en: {
-        nav_story: 'How it works',
-        nav_features: 'Features',
+        nav_story: 'how it works',
+        nav_features: 'features',
         by_short: 'by',
-        hero_title: '<strong>Bluetooth</strong> & MP3 music for your Xbox 360',
-        hero_sub: 'Give your console a second life: connect modern controllers, hear games and MP3 tracks on wireless headphones, and control everything from the Xbox Guide without leaving your game.',
+        hero_title: '<strong>Bluetooth</strong> & MP3 music<br />for your Xbox 360',
+        hero_sub: 'Connect modern controllers, hear games and MP3 tracks on wireless headphones, and control everything from the Xbox Guide without leaving your game.',
         btn_download: 'Download latest release',
-        btn_install: 'See how it works',
-        stat_ver: 'Version',
-        stat_dl: 'Downloads',
-        stat_stars: 'Stars',
-        stat_dash: 'Dashboard',
+        dl_sub: 'Console-ready ZIP · auto-installer included',
+        stat_dl: 'Total downloads',
+        stat_stars_live: 'Stars · Dashboard',
         sec_story_title: 'From download to in-game in three steps',
-        sec_story_sub: 'No manual config files: copy, launch the app, and control from the Guide.',
+        sec_story_sub: 'No manual config files: copy the folder, launch the app, and control everything from the Xbox Guide.',
         s1_tag: 'Step 01',
         s1_title: 'Download & copy to your console',
         s1_desc: 'Grab the ZIP and copy the folder to <span class="code-inline">Hdd1:\\Apps\\Blue360\\</span> via USB or Aurora FTP.',
         s2_tag: 'Step 02',
         s2_title: 'Open the app & set up everything',
-        s2_desc: 'Run <span class="code-inline">default.xex</span>. Installs the plugin, updates <span class="code-inline">launch.ini</span>, lets you pick your MP3 folder, and pairs devices.',
+        s2_desc: 'Run <span class="code-inline">default.xex</span>. Installs the plugin, configures <span class="code-inline">launch.ini</span>, lets you pick your MP3 folder, and pairs devices.',
         s3_tag: 'Step 03',
         s3_title: 'Reboot & control in the Guide',
         s3_desc: 'Open the Xbox Guide inside any game and go to Media: connect devices, switch tracks, and mix volumes.',
-        list_tip: 'Tip: click any step or use the arrows to browse every real console screenshot.',
         p_select: 'Select step',
         p_slide: 'Browse screenshots',
         p_dl: 'Download ZIP',
@@ -1333,7 +1330,7 @@
         f1_b2: 'A2DP headphones & speakers with game + music mixing',
         f1_b3: 'Auto-reconnect and built-in controller input tester',
         f2_title: 'Native Xbox Guide',
-        f2_desc: 'Manage devices, playback, and volume from the Media tab without leaving your game.',
+        f2_desc: 'Manage devices, playback, and volume from Media without leaving your game.',
         f2_b1: 'Connect or pair Bluetooth devices with one press',
         f2_b2: 'Independent volume levels for game and music',
         f2_b3: 'Toggleable anytime from Manager Options',
@@ -1364,7 +1361,7 @@
     const slideCount = document.getElementById('slideCount');
     const slideTitle = document.getElementById('slideTitle');
     const slideDesc = document.getElementById('slideDesc');
-    const stepRows = [...document.querySelectorAll('.step-row')];
+    const stepTiles = [...document.querySelectorAll('.step-tile')];
 
     function buildCarousel() {
       track.innerHTML = '';
@@ -1399,7 +1396,7 @@
       slideDesc.textContent = info.desc;
       [...dotsWrap.children].forEach((d, i) => d.classList.toggle('active', i === current));
       const activeStep = SLIDES[current].step;
-      stepRows.forEach((btn, i) => btn.classList.toggle('active', i === activeStep));
+      stepTiles.forEach((btn, i) => btn.classList.toggle('active', i === activeStep));
     }
 
     function goTo(idx) {
@@ -1407,7 +1404,7 @@
       updateSlideUI();
     }
 
-    stepRows.forEach((btn) => {
+    stepTiles.forEach((btn) => {
       btn.addEventListener('click', () => {
         const s = parseInt(btn.getAttribute('data-step'), 10);
         if (!Number.isNaN(s) && STEP_FIRST_SLIDE[s] !== undefined) {
@@ -1436,6 +1433,7 @@
       const dict = I18N[lang];
       document.documentElement.lang = lang;
       document.getElementById('langLabel').textContent = lang === 'es' ? 'EN' : 'ES';
+      document.getElementById('dlSub').textContent = dict.dl_sub;
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const k = el.getAttribute('data-i18n');
         if (dict[k]) el.textContent = dict[k];
@@ -1469,9 +1467,8 @@
           if (Array.isArray(releases) && releases.length) {
             const latest = releases[0];
             if (latest.tag_name) {
-              document.getElementById('statVersion').textContent = latest.tag_name;
-              document.getElementById('leftVer').textContent = `${latest.tag_name} beta`;
-              document.getElementById('topStatus').textContent = `${latest.tag_name} beta · Dashboard 17559`;
+              document.getElementById('statVersion').textContent = `${latest.tag_name} beta`;
+              document.getElementById('heroBadge').textContent = `${latest.tag_name} beta · 17559`;
             }
             const zip = (latest.assets || []).find((a) => a.name && a.name.toLowerCase().endsWith('.zip'));
             if (zip && zip.browser_download_url) {
